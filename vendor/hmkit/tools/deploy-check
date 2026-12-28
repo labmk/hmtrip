@@ -1,0 +1,46 @@
+#!/usr/bin/env python3
+"""deploy-check [hm-deploy.json] [--image REF]
+
+The hm.deploy label of contract 1.4 (spec.md §9): the app's half of a deploy
+manifest, which HMC reads from the image to deploy the app on a new host.
+
+  deploy-check hm-deploy.json      the file in the app's repo (default: ./hm-deploy.json);
+                                   run in CI before the image is built
+  deploy-check --image REF         the label of a built image (podman image inspect)
+
+Exit 0 clean, 1 with one line per finding. The label is the file on one line:
+  podman build --label "hm.deploy=$(python3 -c 'import json,sys;print(json.dumps(json.load(open(sys.argv[1])),separators=(",",":")))' hm-deploy.json)" .
+Why tooling: HMC refuses a bad label at deploy time on a host nobody here can see;
+CI refusing the file is the only place the author is still looking.
+"""
+import json, subprocess, sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import hmcontract as hc
+
+def main(argv):
+    if argv[:1] == ["--image"] and len(argv) == 2:
+        out = subprocess.run(["podman", "image", "inspect", "--format", "{{json .Labels}}", argv[1]],
+                             capture_output=True, text=True)
+        if out.returncode:
+            print(f"FAIL {argv[1]}: {out.stderr.strip()[-200:]}"); return 1
+        raw = (json.loads(out.stdout or "null") or {}).get("hm.deploy")
+        if raw is None:
+            print(f"FAIL {argv[1]}: no hm.deploy label"); return 1
+        where = f"{argv[1]} label hm.deploy"
+    elif len(argv) <= 1 and not (argv and argv[0].startswith("-")):
+        path = Path(argv[0] if argv else "hm-deploy.json")
+        try: raw = path.read_text()
+        except OSError as e: print(f"FAIL {path}: {e.strerror}"); return 1
+        where = str(path)
+    else:
+        print(__doc__.strip().splitlines()[0]); return 2
+    try: doc = json.loads(raw)
+    except ValueError as e: print(f"FAIL {where}: not JSON ({e})"); return 1
+    errs = hc.deploy_errors(doc)
+    for e in errs: print(f"FAIL {where}: {e}")
+    if not errs: print(f"PASS {where}: {doc['name']} port {doc['port']}, health {doc['health']}")
+    return 1 if errs else 0
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

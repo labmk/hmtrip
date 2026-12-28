@@ -1,0 +1,8 @@
+# The packages the image installs, as ranges. requirements.lock is what gets installed:
+# regenerate it after changing this file (the command is in the lock's header).
+fastapi>=0.115
+uvicorn[standard]>=0.30
+python-multipart>=0.0.9
+pypdf>=5.0
+aztec_code_generator>=0.12
+cryptography>=42

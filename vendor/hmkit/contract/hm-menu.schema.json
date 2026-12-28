@@ -1,0 +1,120 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/labmk/hmkit/main/contract/hm-menu.schema.json",
+  "title": "hm-menu/1",
+  "description": "The administration menu (contract 1.21, spec.md §4 Menu; the series kind 1.45; the file input and an app's own nodes 1.71; node `commands` and the `link` kind 2.7; a resource's `filters`, an app's own `link` and a facts node's `children` 2.10). Same JSON Schema subset as hm-app.schema.json. Rules the subset cannot say (unique ids, a child's id under its parent's, the keys each kind needs and only those, placeholders, a confirm or once only where a write is, an action form as hm-settings/1 fields, a ref only on a secret input) are checked in tools/hmcontract.py menu_errors.",
+  "type": "object",
+  "required": ["schema", "sections"],
+  "additionalProperties": false,
+  "properties": {
+    "schema":   { "type": "string", "enum": ["hm-menu/1"] },
+    "sections": { "type": "array", "items": { "$ref": "#/$defs/node" } }
+  },
+  "$defs": {
+    "word": { "type": "string", "pattern": "^[a-z][a-z0-9_-]{0,31}$" },
+    "id":   { "type": "string", "pattern": "^[a-z][a-z0-9_-]{0,63}(/[a-z][a-z0-9_-]{0,63})*$" },
+    "rel":  { "type": "string", "pattern": "^(?![a-zA-Z][a-zA-Z0-9+.-]*:)(?!/)(?!\\.\\./)[^\\s]*$" },
+    "text": {
+      "type": "object",
+      "required": ["en"],
+      "description": "A label per language: `en` always, other keys two-letter language codes",
+      "properties": { "en": { "type": "string", "pattern": "^\\S" } }
+    },
+    "node": {
+      "type": "object",
+      "required": ["id", "title", "kind"],
+      "additionalProperties": false,
+      "properties": {
+        "id":       { "$ref": "#/$defs/id" },
+        "title":    { "$ref": "#/$defs/text" },
+        "kind":     { "type": "string", "enum": ["group", "settings", "facts", "form", "resource", "log", "series", "link"] },
+        "children": { "type": "array", "items": { "$ref": "#/$defs/node" } },
+        "place":    { "type": "string", "enum": ["plugins", "status", "observability", "app"] },
+        "section":  { "$ref": "#/$defs/text" },
+        "load":     { "$ref": "#/$defs/rel" },
+        "schema":   { "$ref": "#/$defs/rel" },
+        "config":   { "$ref": "#/$defs/rel" },
+        "read":     { "$ref": "#/$defs/rel" },
+        "fields": {
+          "type": "array",
+          "items": {
+            "type": "object", "required": ["key", "label"], "additionalProperties": false,
+            "properties": { "key": { "$ref": "#/$defs/word" }, "label": { "$ref": "#/$defs/text" } }
+          }
+        },
+        "submit":   { "$ref": "#/$defs/submit" },
+        "form":     { "type": "array", "items": { "$ref": "#/$defs/input" } },
+        "list":     { "$ref": "#/$defs/rel" },
+        "create":   { "$ref": "#/$defs/write" },
+        "actions":  { "type": "array", "items": { "$ref": "#/$defs/action" } },
+        "commands": { "type": "array", "items": { "$ref": "#/$defs/action" } },
+        "href":     { "type": "string", "pattern": "^(/_hmc/[^\\s]*|[^/\\s:]+(/[^\\s]*)?)$" },
+        "filters": {
+          "type": "array",
+          "items": {
+            "type": "object", "required": ["id", "label"], "additionalProperties": false,
+            "properties": { "id": { "$ref": "#/$defs/word" }, "label": { "$ref": "#/$defs/text" } }
+          }
+        },
+        "sub":      { "$ref": "#/$defs/rel" },
+        "confirm":  { "$ref": "#/$defs/confirm" },
+        "once":     { "$ref": "#/$defs/word" },
+        "poll":     { "type": "boolean" }
+      }
+    },
+    "submit": {
+      "type": "object", "required": ["method", "path"], "additionalProperties": false,
+      "properties": {
+        "method": { "type": "string", "enum": ["POST", "PUT", "PATCH", "DELETE"] },
+        "path":   { "$ref": "#/$defs/rel" }
+      }
+    },
+    "confirm": {
+      "type": "object", "required": ["word", "label"], "additionalProperties": false,
+      "properties": { "word": { "type": "string", "pattern": "^\\S{1,64}$" }, "label": { "$ref": "#/$defs/text" } }
+    },
+    "write": {
+      "type": "object", "required": ["submit", "form"], "additionalProperties": false,
+      "properties": {
+        "submit":  { "$ref": "#/$defs/submit" },
+        "form":    { "type": "array", "items": { "$ref": "#/$defs/input" } },
+        "confirm": { "$ref": "#/$defs/confirm" },
+        "once":    { "$ref": "#/$defs/word" },
+        "poll":    { "type": "boolean" }
+      }
+    },
+    "action": {
+      "type": "object", "required": ["id", "label", "method", "path"], "additionalProperties": false,
+      "properties": {
+        "id":      { "$ref": "#/$defs/word" },
+        "label":   { "$ref": "#/$defs/text" },
+        "method":  { "type": "string", "enum": ["POST", "PUT", "PATCH", "DELETE"] },
+        "path":    { "$ref": "#/$defs/rel" },
+        "form":    { "type": "array", "items": { "$ref": "#/$defs/input" } },
+        "confirm": { "$ref": "#/$defs/confirm" },
+        "once":    { "$ref": "#/$defs/word" },
+        "poll":    { "type": "boolean" },
+        "open":    { "type": "boolean" }
+      }
+    },
+    "input": {
+      "type": "object",
+      "required": ["key", "type", "label"],
+      "additionalProperties": false,
+      "description": "A §13 action-form input (1.24: no ref; a household value is chosen in a settings node); `set` and `lines` (1.36) and `file` (1.71: one upload, `accepts` and `max_bytes`) exist only here. `choices_labels` values being strings, which of them name a choice, and which input carries `max`, are checked in tools/hmcontract.py menu_errors.",
+      "properties": {
+        "key":     { "$ref": "#/$defs/word" },
+        "type":    { "type": "string", "enum": ["string", "int", "bool", "enum", "url", "secret", "date", "datetime", "set", "lines", "file"] },
+        "choices": { "type": "array", "items": { "type": "string" } },
+        "choices_labels": { "type": "object", "additionalProperties": { "type": "string" } },
+        "max":     { "type": "integer", "minimum": 1 },
+        "tree":    { "type": "boolean" },
+        "accepts": { "type": "array", "items": { "type": "string", "pattern": "^[a-z]+/([a-z0-9.+-]+|\\*)$" } },
+        "max_bytes": { "type": "integer", "minimum": 1 },
+        "default": { "type": ["string", "integer", "boolean", "null", "array"], "items": { "type": "string" } },
+        "label":   { "type": "string" },
+        "help":    { "type": "string" }
+      }
+    }
+  }
+}

@@ -1,0 +1,173 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/labmk/hmkit/main/contract/hm-views.schema.json",
+  "title": "hm-views/1",
+  "description": "The views document (contract 1.13, list.random/list.histogram and video 1.14, file 1.25, gallery and list.filters 1.15; field filters, list.picture, entity and many actions, help, theme, ask 1.16; list.near 1.41; list.preview 1.43; a many ref filter 1.44; spec.md §13). Same JSON Schema subset as hm-app.schema.json. Rules the subset cannot say (unique kinds and keys, `of` on a ref only, choices on an enum only, one field per role, a layout's role present, a histogram's date role, a near's thumb role, a preview naming one image field with no role, `{id}` in a detail path, a custom layout naming this app, an action form as hm-settings/1 fields, a field filter naming a bool, enum or ref field (a ref may be many, 1.44), an `item` input having `of` naming one of the document's entities and no other input having it (1.30), `accepts`, `max_bytes` and `many` on a `file` input only and a `file` input only in an app declaring sync.stage (1.33), a choice filter's `of` being one of sync.kinds (1.33), an entity or many action being a POST without {id}) are checked in tools/hmcontract.py.",
+  "type": "object",
+  "required": ["schema", "entities"],
+  "additionalProperties": false,
+  "properties": {
+    "schema":   { "type": "string", "enum": ["hm-views/1"] },
+    "entities": { "type": "array", "items": { "$ref": "#/$defs/entity" } },
+    "help":     { "$ref": "#/$defs/text" },
+    "theme": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "scheme": { "type": "string", "enum": ["light", "dark"] },
+        "accent": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" }
+      }
+    },
+    "ask": {
+      "type": "object",
+      "required": ["path"],
+      "additionalProperties": false,
+      "properties": { "path": { "$ref": "#/$defs/rel" } }
+    }
+  },
+  "$defs": {
+    "word": { "type": "string", "pattern": "^[a-z][a-z0-9_-]{0,31}$" },
+    "rel":  { "type": "string", "pattern": "^(?![a-zA-Z][a-zA-Z0-9+.-]*:)(?!/)(?!\\.\\./)[^\\s]*$" },
+    "text": {
+      "type": "object",
+      "required": ["en"],
+      "description": "A label per language: `en` always, other keys two-letter language codes",
+      "properties": { "en": { "type": "string", "pattern": "^\\S" } }
+    },
+    "entity": {
+      "type": "object",
+      "required": ["kind", "title", "list", "detail", "fields", "layouts"],
+      "additionalProperties": false,
+      "properties": {
+        "kind":    { "$ref": "#/$defs/word" },
+        "title":   { "$ref": "#/$defs/text" },
+        "icon":    { "$ref": "#/$defs/word" },
+        "list": {
+          "type": "object",
+          "required": ["path"],
+          "additionalProperties": false,
+          "properties": {
+            "path":   { "$ref": "#/$defs/rel" },
+            "page":   { "type": "string", "enum": ["cursor", "none"] },
+            "search": { "type": "boolean" },
+            "random": { "type": "boolean" },
+            "histogram": { "type": "boolean" },
+            "order": { "type": "boolean" },
+            "picture": { "type": "boolean" },
+            "near": { "type": "boolean" },
+            "window": { "type": "integer", "minimum": 1, "description": "contract 2.25, spec.md §13 Window: the days a client reads on its own before it draws More; needs a date role" },
+            "range": {
+              "type": "object",
+              "required": ["end", "days"],
+              "additionalProperties": false,
+              "description": "contract 2.26, spec.md §13 Range: from= and to= answer the items touching those days; needs a date role",
+              "properties": {
+                "end": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,31}$" },
+                "days": { "type": "integer", "minimum": 42 }
+              }
+            },
+            "preview": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,31}$" },
+            "filters": { "type": "array", "items": { "$ref": "#/$defs/filter" } }
+          }
+        },
+        "detail": {
+          "type": "object",
+          "required": ["path"],
+          "additionalProperties": false,
+          "properties": { "path": { "$ref": "#/$defs/rel" } }
+        },
+        "fields":  { "type": "array", "items": { "$ref": "#/$defs/field" } },
+        "gallery": {
+          "type": "object",
+          "required": ["tile"],
+          "additionalProperties": false,
+          "properties": {
+            "tile":    { "type": "string", "enum": ["square", "whole"] },
+            "columns": { "type": "array", "items": { "type": "integer", "minimum": 1 } }
+          }
+        },
+        "map": {
+          "type": "object",
+          "required": ["path"],
+          "additionalProperties": false,
+          "properties": { "path": { "$ref": "#/$defs/rel" } }
+        },
+        "layouts": { "type": "array", "items": { "type": "string", "pattern": "^(list|gallery|timeline|map|custom:[a-z][a-z0-9]{1,23}\\.[a-z][a-z0-9_-]{0,31})$" } },
+        "actions": { "type": "array", "items": { "$ref": "#/$defs/action" } }
+      }
+    },
+    "filter": {
+      "type": "object",
+      "required": ["key"],
+      "additionalProperties": false,
+      "properties": {
+        "key":   { "$ref": "#/$defs/word" },
+        "label": { "$ref": "#/$defs/text" },
+        "path":  { "$ref": "#/$defs/rel" },
+        "of":    { "$ref": "#/$defs/word", "description": "1.33: a choice filter's choices are items of this carried kind (one of sync.kinds)" },
+        "create": {
+          "type": "object",
+          "required": ["label", "form"],
+          "additionalProperties": false,
+          "properties": {
+            "label": { "$ref": "#/$defs/text" },
+            "form":  { "type": "array", "items": { "$ref": "#/$defs/input" } }
+          }
+        }
+      }
+    },
+    "field": {
+      "type": "object",
+      "required": ["key", "type"],
+      "additionalProperties": false,
+      "properties": {
+        "key":     { "$ref": "#/$defs/word" },
+        "type":    { "type": "string", "enum": ["text", "number", "bool", "date", "datetime", "image", "video", "file", "geo", "ref", "uri", "enum"] },
+        "role":    { "type": "string", "enum": ["title", "subtitle", "thumb", "date", "geo"] },
+        "label":   { "$ref": "#/$defs/text" },
+        "of":      { "$ref": "#/$defs/word" },
+        "many":    { "type": "boolean" },
+        "choices": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "preparedForm": {
+      "type": "object", "required": ["values", "proposals"], "additionalProperties": false,
+      "properties": {"values": {"type": "object"}, "proposals": {"type": "object"}}
+    },
+    "action": {
+      "type": "object",
+      "required": ["id", "label", "method", "path"],
+      "additionalProperties": false,
+      "properties": {
+        "id":     { "$ref": "#/$defs/word" },
+        "label":  { "$ref": "#/$defs/text" },
+        "method": { "type": "string", "enum": ["POST", "PUT", "PATCH", "DELETE"] },
+        "path":   { "$ref": "#/$defs/rel" },
+        "many":   { "type": "boolean" },
+        "prepare": { "$ref": "#/$defs/rel" },
+        "when":   { "type": "object", "description": "1.28: offered only on an item whose enum field holds a listed choice",
+                    "additionalProperties": { "type": "array", "items": { "type": "string" } } },
+        "form":   { "type": "array", "items": { "$ref": "#/$defs/input" } }
+      }
+    },
+    "input": {
+      "type": "object",
+      "required": ["key", "type", "label"],
+      "additionalProperties": false,
+      "description": "An hm-settings/1 setting without layer, group or ref: the same field types, one renderer; date and datetime (1.16), item (1.30, with `of`: the kind of item picked), items and lines (1.39; items with `of`, lines with `max`) and file (1.33, with accepts, max_bytes, many) only here",
+      "properties": {
+        "key":     { "$ref": "#/$defs/word" },
+        "type":    { "type": "string", "enum": ["string", "int", "bool", "enum", "url", "secret", "date", "datetime", "item", "items", "file", "lines"] },
+        "choices": { "type": "array", "items": { "type": "string" } },
+        "of":      { "$ref": "#/$defs/word" },
+        "accepts": { "type": "array", "items": { "type": "string", "pattern": "^[a-z]+/([a-z0-9.+-]+|\\*)$" } },
+        "max_bytes": { "type": "integer", "minimum": 1 },
+        "max":     { "type": "integer", "minimum": 1 },
+        "many":    { "type": "boolean" },
+        "default": { "type": ["string", "integer", "boolean", "null"] },
+        "label":   { "type": "string" },
+        "help":    { "type": "string" }
+      }
+    }
+  }
+}

@@ -1,0 +1,197 @@
+/* hm design tokens — v1 (2026-08-14)
+ * CANONICAL COPY: hm/design/tokens.css. Apps vendor a byte-identical copy;
+ * `tools/design-check` compares them. Never edit a vendored copy — edit here.
+ *
+ * Plain CSS custom properties on purpose. The apps that must share this have
+ * nothing else in common: hmtrip emits CSS from a Python string, hmtree builds
+ * React through Vite, kopusha embeds a Vite bundle in a Go binary. Custom
+ * properties are the only layer all three can consume with no build step.
+ *
+ * NO WEBFONTS, EVER. kopusha is air-gapped, hmtrip's deliverable is an offline
+ * package, and hmtree is reachable on a hotel wifi that may be captive. A
+ * Google Fonts @import fails silently in exactly those cases and leaks a
+ * request to a third party in all the others. Self-host a .woff2 next to the
+ * CSS if a specific face is ever wanted.
+ *
+ * THEME STRUCTURE — light and dark are peers, neither is "the" mode:
+ *   :root                     complete LIGHT palette (also the fallback)
+ *   prefers-color-scheme:dark system preference, unless the app pinned light
+ *   [data-theme="dark"]       explicit choice wins in both directions
+ * The dark block therefore appears TWICE and the two copies must stay
+ * byte-identical — `tools/design-check` fails the build if they drift.
+ */
+
+:root {
+  color-scheme: light;
+
+  /* Surface ramp. Roles, not shades: never reach for --base-N in a component,
+     use the role below it, or a theme swap silently inverts your component. */
+  --base-0: #ffffff;
+  --base-1: #f7f8f9;
+  --base-2: #eef0f2;
+  --base-3: #e3e6e9;
+  --base-4: #d3d7db;
+
+  --bg:           var(--base-1);   /* the page */
+  --bg-raised:    var(--base-0);   /* cards, sheets, menus — nearer the eye */
+  --bg-sunken:    var(--base-2);   /* wells, table headers, input backgrounds */
+  --bg-hover:     var(--base-3);
+  --bg-active:    var(--base-4);
+
+  --border:       #d8dcdf;
+  --border-strong:#b9c0c6;
+
+  /* Flat hex, not rgba: translucent text over a tinted card shifts hue, and
+     every category tint below is a tinted card. Measured on --bg-raised. */
+  --text:         #191919;   /* 17.6:1 */
+  --text-muted:   #4d4d4d;   /*  8.5:1 */
+  --text-faint:   #6b6b6b;   /*  5.3:1 — the floor; nothing readable goes below */
+
+  /* THE SIGNATURE. Constant across both themes — this is the one colour that
+     identifies the family of apps, so it must not shift when the theme does.
+     Text on an accent fill is --accent-ink (6.3:1); WHITE ON ACCENT IS 3.2:1
+     AND IS NEVER ALLOWED. */
+  --accent:       #ff543a;
+  --accent-ink:   #0b0b0b;   /* on top of an accent fill */
+  --accent-text:  #c43417;   /* accent AS text/link on --bg — 5.5:1 */
+  --accent-quiet: #ffece8;   /* tint: selected rows, focus wells */
+
+  /* Functional. NOTE THE COLLISION: the house accent is a red-orange, so
+     --danger is its neighbour on the wheel and colour alone cannot separate a
+     primary action from a destructive one. Destructive controls therefore
+     always carry the word ("Delete"), never a bare red icon. */
+  --success:      #1f7a35;
+  --warning:      #8a6100;
+  --danger:       #c0281f;
+
+  /* Category tone/tint pairs — the hmtrip pattern, generalised. A category is
+     a BORDER + a TINT, never a filled block: filled blocks fight the accent
+     and turn a list into a paint chart. Apps map their own kinds onto these. */
+  --tone-a: #1a5fb4;  --tint-a: #e6effa;   /* blue   — transport, movement */
+  --tone-b: #a6570f;  --tint-b: #fbf0e4;   /* amber  — lodging, places */
+  --tone-c: #6b3fa0;  --tint-c: #f1eafa;   /* purple — activity, events */
+  --tone-d: #337a5b;  --tint-d: #e6f4ee;   /* green  — documents, records */
+  --tone-e: #5a6270;  --tint-e: #eceef2;   /* slate  — wishes, unknown, off */
+
+  /* ---- non-colour tokens: identical in both themes ---- */
+
+  /* System stacks only (see the no-webfont rule above). The MONO stack is the
+     wordmark face — kopusha and zerobyte both brand with monospace and it is
+     the cheapest distinctive mark there is. */
+  --font-ui:   -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "SF Mono", "Cascadia Code", Consolas, ui-monospace, monospace;
+
+  /* Type — comfortable (phone-first) by default. Four steps, not eight:
+     kopusha deleted its 9px and 10px steps because they were carrying text
+     people actually read. Don't reintroduce them. */
+  --text-xs: 12px;   /* metadata, timestamps, counts */
+  --text-sm: 14px;   /* secondary UI */
+  --text-md: 16px;   /* body and every control — see the input rule below */
+  --text-lg: 20px;   /* section and dialog titles */
+
+  /* 4px base. Five steps covers everything both apps were doing by hand. */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+
+  --radius-sm: 4px;    /* chips, inline code */
+  --radius:    8px;    /* the signature: controls, cards */
+  --radius-lg: 14px;   /* bottom sheets, modals */
+
+  --control-h: 44px;   /* iOS minimum tap target. Not negotiable on touch. */
+  --shadow-1: 0 1px 3px rgba(0,0,0,.12);
+  --shadow-2: 0 6px 24px rgba(0,0,0,.18);
+  --transition: 150ms ease;
+
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+}
+
+/* Compact density — for a mouse-driven desktop tool with dense tables
+   (kopusha), NOT for anything that gets used on a phone. Colours unchanged:
+   density and theme are independent axes. */
+[data-density="compact"] {
+  --text-xs: 11px;
+  --text-sm: 12px;
+  --text-md: 13px;
+  --text-lg: 15px;
+  --space-3: 8px;
+  --space-4: 12px;
+  --space-5: 16px;
+  --radius: 4px;
+  --control-h: 28px;
+}
+
+/* ===== DARK — copy 1 of 2 (system preference) ============================ */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --base-0: #0b0b0b;
+    --base-1: #141414;
+    --base-2: #1c1c1c;
+    --base-3: #262626;
+    --base-4: #3c3c3c;
+    --bg:           var(--base-1);
+    --bg-raised:    var(--base-2);
+    --bg-sunken:    var(--base-0);
+    --bg-hover:     var(--base-3);
+    --bg-active:    var(--base-4);
+    --border:       #2a2a2a;
+    --border-strong:#3c3c3c;
+    --text:         #e8e8e8;
+    --text-muted:   #bdbdbd;
+    --text-faint:   #a1a1a1;
+    --accent:       #ff543a;
+    --accent-ink:   #0b0b0b;
+    --accent-text:  #ff6a4d;
+    --accent-quiet: #3a1a13;
+    --success:      #3fbf5f;
+    --warning:      #fbbf28;
+    --danger:       #ff6b5e;
+    --tone-a: #7fb0f0;  --tint-a: #16263a;
+    --tone-b: #e0a76a;  --tint-b: #33260f;
+    --tone-c: #c0a0ee;  --tint-c: #241a35;
+    --tone-d: #7fceaa;  --tint-d: #122a20;
+    --tone-e: #9aa3b0;  --tint-e: #20242b;
+    --shadow-1: 0 1px 3px rgba(0,0,0,.5);
+    --shadow-2: 0 6px 24px rgba(0,0,0,.6);
+  }
+}
+
+/* ===== DARK — copy 2 of 2 (explicit choice) ============================== */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --base-0: #0b0b0b;
+  --base-1: #141414;
+  --base-2: #1c1c1c;
+  --base-3: #262626;
+  --base-4: #3c3c3c;
+  --bg:           var(--base-1);
+  --bg-raised:    var(--base-2);
+  --bg-sunken:    var(--base-0);
+  --bg-hover:     var(--base-3);
+  --bg-active:    var(--base-4);
+  --border:       #2a2a2a;
+  --border-strong:#3c3c3c;
+  --text:         #e8e8e8;
+  --text-muted:   #bdbdbd;
+  --text-faint:   #a1a1a1;
+  --accent:       #ff543a;
+  --accent-ink:   #0b0b0b;
+  --accent-text:  #ff6a4d;
+  --accent-quiet: #3a1a13;
+  --success:      #3fbf5f;
+  --warning:      #fbbf28;
+  --danger:       #ff6b5e;
+  --tone-a: #7fb0f0;  --tint-a: #16263a;
+  --tone-b: #e0a76a;  --tint-b: #33260f;
+  --tone-c: #c0a0ee;  --tint-c: #241a35;
+  --tone-d: #7fceaa;  --tint-d: #122a20;
+  --tone-e: #9aa3b0;  --tint-e: #20242b;
+  --shadow-1: 0 1px 3px rgba(0,0,0,.5);
+  --shadow-2: 0 6px 24px rgba(0,0,0,.6);
+}

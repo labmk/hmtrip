@@ -1,0 +1,101 @@
+{
+ "about": "hm-access/1 verification vectors; see contract/spec.md \u00a73. Check order is normative.",
+ "iss": "hmc",
+ "aud": "https://hmc.example",
+ "now": 1790000000,
+ "leeway": 30,
+ "jwks": {
+  "keys": [
+   {
+    "kty": "OKP",
+    "crv": "Ed25519",
+    "kid": "mock-1",
+    "alg": "EdDSA",
+    "use": "sig",
+    "x": "11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo"
+   }
+  ]
+ },
+ "cases": [
+  {
+   "name": "valid",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6Im1vY2stMSJ9.eyJpc3MiOiJobWMiLCJhdWQiOiJodHRwczovL2htYy5leGFtcGxlIiwic3ViIjoiYWxpY2UiLCJpYXQiOjE3ODk5OTk5NDAsImV4cCI6MTc5MDAwMDg0MCwianRpIjoidjEifQ.9dSIL8Tot4MEZOPrlUcoHlcKtUEPVc7QHC4s7PWgQ12VZ-_vk15GTksdhJrPGV62jlrj99kPIEc9Hj8s6Oq0Dw",
+   "expect": "valid"
+  },
+  {
+   "name": "valid within leeway after exp",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6Im1vY2stMSJ9.eyJpc3MiOiJobWMiLCJhdWQiOiJodHRwczovL2htYy5leGFtcGxlIiwic3ViIjoiYWxpY2UiLCJpYXQiOjE3ODk5OTkwODAsImV4cCI6MTc4OTk5OTk4MCwianRpIjoidjEifQ.t7ax3JwboVuArQLLLpmJ7XaVxoAELv2WAF5gFGKvz-mTiR6fMIRvRQx9fqpF3jxn1UxFMHF4i5vewcoR5eJ4Bw",
+   "expect": "valid"
+  },
+  {
+   "name": "expired",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6Im1vY2stMSJ9.eyJpc3MiOiJobWMiLCJhdWQiOiJodHRwczovL2htYy5leGFtcGxlIiwic3ViIjoiYWxpY2UiLCJpYXQiOjE3ODk5OTkwMDAsImV4cCI6MTc4OTk5OTkwMCwianRpIjoidjEifQ.sNmsuP7Vvpd83VAgtW1VvohyCXZS9VhuM3GjVhPxaG4uq36E1LETQJZrruEROJYX5M5ZaT0mnWyn5G-z3xbpCg",
+   "expect": "expired"
+  },
+  {
+   "name": "issued in the future",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6Im1vY2stMSJ9.eyJpc3MiOiJobWMiLCJhdWQiOiJodHRwczovL2htYy5leGFtcGxlIiwic3ViIjoiYWxpY2UiLCJpYXQiOjE3OTAwMDAxMjAsImV4cCI6MTc5MDAwMDkwMCwianRpIjoidjEifQ.x7ExXEaD6Q09_x5o45TY5O63WsbDBNhXl9_h41cCCU8Eemdiv7Zv_8BfEQ0Y_qQ_SfZSbIoydVijDVxE8QkxDQ",
+   "expect": "iat"
+  },
+  {
+   "name": "lifetime over 15 minutes",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6Im1vY2stMSJ9.eyJpc3MiOiJobWMiLCJhdWQiOiJodHRwczovL2htYy5leGFtcGxlIiwic3ViIjoiYWxpY2UiLCJpYXQiOjE3ODk5OTk5NDAsImV4cCI6MTc5MDAwMzYwMCwianRpIjoidjEifQ.7plwh1HG2-EEgi2yWxHAcQcMU4GVNsDqsLZ-wSNZ1pgKsP9_38a6PibD3YiT8PKa6WcQRtPOOAzxE-sN96fxCw",
+   "expect": "ttl"
+  },
+  {
+   "name": "wrong audience",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6Im1vY2stMSJ9.eyJpc3MiOiJobWMiLCJhdWQiOiJodHRwczovL290aGVyLmV4YW1wbGUiLCJzdWIiOiJhbGljZSIsImlhdCI6MTc4OTk5OTk0MCwiZXhwIjoxNzkwMDAwODQwLCJqdGkiOiJ2MSJ9.uaCOU90EqNjMZ8jt1WRuGj9lsHibMqdRF_cBGIvSG_LgjmEuy6Q1y1Y-JCXogSMnUy3bu36dOlnZoXOBCRnVCg",
+   "expect": "aud"
+  },
+  {
+   "name": "wrong issuer",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6Im1vY2stMSJ9.eyJpc3MiOiJzb21lb25lIiwiYXVkIjoiaHR0cHM6Ly9obWMuZXhhbXBsZSIsInN1YiI6ImFsaWNlIiwiaWF0IjoxNzg5OTk5OTQwLCJleHAiOjE3OTAwMDA4NDAsImp0aSI6InYxIn0.VHVoXgTQa6K6wEVT0KKXQEv9jsidXRMk4vVoEqwTDBa1ld5OELiZdNpELGIKxGaTX_SxRamu2nm1isgCW5aRCw",
+   "expect": "iss"
+  },
+  {
+   "name": "empty subject",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6Im1vY2stMSJ9.eyJpc3MiOiJobWMiLCJhdWQiOiJodHRwczovL2htYy5leGFtcGxlIiwic3ViIjoiIiwiaWF0IjoxNzg5OTk5OTQwLCJleHAiOjE3OTAwMDA4NDAsImp0aSI6InYxIn0.zAqljWO8yXg4C5xgxivj1kGkCsuoL1F52OYM0zYTourdA2ywIOF4QaY6jujmvZVPLVZYTJ0Qzvgz54DDwPm4Bg",
+   "expect": "sub"
+  },
+  {
+   "name": "unknown kid",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6Im5vcGUifQ.eyJpc3MiOiJobWMiLCJhdWQiOiJodHRwczovL2htYy5leGFtcGxlIiwic3ViIjoiYWxpY2UiLCJpYXQiOjE3ODk5OTk5NDAsImV4cCI6MTc5MDAwMDg0MCwianRpIjoidjEifQ.FovxPsRjymjdGExaCTGSYpGcArJqJM9TT2pasBmL2tBesAr68KffgyrCaD0AaEQ3f3Py8z1S_PyA2VjaRwh8DA",
+   "expect": "kid"
+  },
+  {
+   "name": "alg none",
+   "token": "eyJhbGciOiJub25lIiwidHlwIjoiSldUIiwia2lkIjoibW9jay0xIn0.eyJpc3MiOiJobWMiLCJhdWQiOiJodHRwczovL2htYy5leGFtcGxlIiwic3ViIjoiYWxpY2UiLCJpYXQiOjE3ODk5OTk5NDAsImV4cCI6MTc5MDAwMDg0MCwianRpIjoidjEifQ.bPpYMpnjhNJYZF0Qhbrj7--3tpJJyusCEyRqquEJ-7bPTeKTCd5rAAT4nSVDOOba5xiOkdlinEVnjbMzGCzFBQ",
+   "expect": "alg"
+  },
+  {
+   "name": "signed by another key",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6Im1vY2stMSJ9.eyJpc3MiOiJobWMiLCJhdWQiOiJodHRwczovL2htYy5leGFtcGxlIiwic3ViIjoiYWxpY2UiLCJpYXQiOjE3ODk5OTk5NDAsImV4cCI6MTc5MDAwMDg0MCwianRpIjoidjEifQ.i6MFKEibJXYYuzZrOvKRrPetd7Thb1ODkzV-_krkmHlA2neW-mvfR1qO1V3OhdJtYI9pQ9LVB_WWrWit4aaZBw",
+   "expect": "signature"
+  },
+  {
+   "name": "payload swapped after signing",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6Im1vY2stMSJ9.eyJpc3MiOiJobWMiLCJhdWQiOiJodHRwczovL2htYy5leGFtcGxlIiwic3ViIjoibWFsbG9yeSIsImlhdCI6MTc4OTk5OTk0MCwiZXhwIjoxNzkwMDAwODQwLCJqdGkiOiJ2MSJ9.9dSIL8Tot4MEZOPrlUcoHlcKtUEPVc7QHC4s7PWgQ12VZ-_vk15GTksdhJrPGV62jlrj99kPIEc9Hj8s6Oq0Dw",
+   "expect": "signature"
+  },
+  {
+   "name": "malformed",
+   "token": "not.a.jwt.at.all",
+   "expect": "malformed"
+  },
+  {
+   "name": "claims are an array, not an object",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6Im1vY2stMSJ9.WzFd.ahD_XzMSjuckM7-tREI357qnjvUTOLbZdwYoVk0wp3HrKu7GDjZtXcJnvae26vxNZPhu1rpmwJPHKA131exDAA",
+   "expect": "malformed"
+  },
+  {
+   "name": "header is an array, not an object",
+   "token": "W3siYWxnIjoiRWREU0EiLCJ0eXAiOiJKV1QiLCJraWQiOiJtb2NrLTEifV0.eyJpc3MiOiJobWMiLCJhdWQiOiJodHRwczovL2htYy5leGFtcGxlIiwic3ViIjoiYWxpY2UiLCJpYXQiOjE3ODk5OTk5NDAsImV4cCI6MTc5MDAwMDg0MCwianRpIjoidjEifQ.7C1KEYAFtlCM3bXqHl5uyV1FOppZAXsM3mm2IdsAdmtB7UYz9j6p_YAcm6nybUapZ7_b5GoAY5sR6lpXHS7kDA",
+   "expect": "malformed"
+  },
+  {
+   "name": "iat and exp are booleans",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6Im1vY2stMSJ9.eyJpc3MiOiJobWMiLCJhdWQiOiJodHRwczovL2htYy5leGFtcGxlIiwic3ViIjoiYWxpY2UiLCJpYXQiOnRydWUsImV4cCI6dHJ1ZSwianRpIjoidjEifQ.2YaS0wLVK864e60XzoaLT77uogBmcY3KAv-vSOBjwbjpgGStVd2luyPjMh6B5YOCdzKnYTKvfocP12G3gvIxCw",
+   "expect": "exp"
+  }
+ ]
+}

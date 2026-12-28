@@ -1,0 +1,7 @@
+#!/bin/sh
+# Development shim ONLY. Runs kitinerary-extractor out of the TREK image so the
+# pipeline can be exercised before hmtrip has its own image. Production sets
+# KITINERARY_EXTRACTOR_PATH to the real binary inside our container.
+f=$(readlink -f "$1")
+exec podman run --rm -v "$(dirname "$f")":/in:ro,Z \
+  --entrypoint kitinerary-extractor docker.io/mauriceboe/trek:latest "/in/$(basename "$f")"

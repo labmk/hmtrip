@@ -1,0 +1,20 @@
+[project]
+name = "hmtrip"
+version = "0.1.0"
+description = "Throw files and notes in, get a timeline, map and offline package out."
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "python-multipart>=0.0.9",
+    "pypdf>=5.0",          # PDF text fallback when poppler is absent
+    "icalendar>=6.0",      # .ics export
+    "aztec_code_generator>=0.12",  # wallet-pass barcodes; every real pass is Aztec
+    "cryptography>=42",    # Ed25519 verification of hm-access/1 tokens (app/sso.py)
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "httpx"]  # httpx: fastapi TestClient
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

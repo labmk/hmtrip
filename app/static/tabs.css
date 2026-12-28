@@ -1,0 +1,102 @@
+/* PROJECT TAB STRIP — hmkit/ui/tabs.css
+   Vendor this byte-identical; register it in design/vendored.map. The rule and
+   the reasoning: ../blocks/ui.md, "One project per tab".
+
+   ONE PROJECT PER TAB. A tab is not a view switcher and not a section: it is
+   the thing the whole screen is about — one tree in hmtree, one trip in
+   hmtrip. Views live in the top bar as icons; sections are folds.
+
+   ELEMENT-AGNOSTIC ON PURPOSE. A server-rendered app must emit links, so that
+   switching works with JavaScript off and a tab can be opened in a real second
+   browser tab; an SPA that switches in place emits buttons. Both are styled
+   here, so the two apps cannot drift into looking different for a reason that
+   is only about how they are built.
+
+   MARKUP CONTRACT
+     <nav class="tabs">
+       <a class="on" href="/?trip=1"><span class="lbl">Spain 2026</span><span class="n">12</span></a>
+       <a href="/?trip=2"><span class="lbl">Yerevan</span><span class="n">4</span></a>
+     </nav>
+   The label needs its own <span>: the tab is a flex container, and
+   text-overflow cannot ellipsise an anonymous text node, so a long trip name
+   would push every other tab off the strip instead of truncating. */
+
+.tabs {
+  display: flex;
+  /* align-items, not the default stretch. A tab is a 44px control; how tall
+     its container happens to be is not its business. Dropped into a CSS grid
+     row (hmtrip's page shell) the default made every tab 899px tall, with the
+     current tab's underline drawn along the bottom of the window. */
+  align-items: center;
+  gap: 0;
+  background: var(--bg-sunken);
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  /* In a flex column (hmtree's app shell) the strip must not be squeezed by
+     the canvas below it. */
+  flex: 0 0 auto;
+  padding-left: var(--safe-l);
+  padding-right: var(--safe-r);
+}
+
+.tabs > a,
+.tabs > button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  /* --control-h, not a hand-picked 42px: this is a primary touch target and
+     iOS's floor is 44. It drops to 28 under data-density="compact", which is
+     desktop-only, and that is the only place it may be smaller. */
+  min-height: var(--control-h);
+  padding: 0 var(--space-4);
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: var(--text-sm);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.tabs > a:hover,
+.tabs > button:hover { background: var(--bg-hover); }
+
+/* The current project. Colour alone would not survive a colour-blind reader or
+   a dim phone, so the state is carried three ways: tint, weight and the
+   underline. */
+.tabs > .on {
+  color: var(--accent-text);
+  border-bottom-color: var(--accent-text);
+  background: var(--bg-raised);
+  font-weight: 600;
+}
+
+.tabs > a:focus-visible,
+.tabs > button:focus-visible { outline: 2px solid var(--accent-text); outline-offset: -2px; }
+
+/* A tab truncates; it never wraps and never grows without limit. 14rem is
+   about four words — past that a name stops being scannable anyway. */
+.tabs .lbl {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: min(14rem, 46vw);
+}
+
+/* THE COUNT IS THE POINT, not decoration: it is what makes the strip a
+   decision rather than a row of labels — how much is in the one you are not
+   looking at. Same reason a closed fold carries a count (blocks/settings.md).
+   It is drawn from tokens, never from rgba(0,0,0,.06): that was hmtree's, and
+   it vanished in dark mode. */
+.tabs .n {
+  font-size: var(--text-xs);
+  color: var(--text-faint);
+  background: var(--bg-hover);
+  padding: 1px 6px;
+  border-radius: 9px;
+  font-variant-numeric: tabular-nums;
+}
+.tabs > .on .n { color: var(--accent-text); background: var(--accent-quiet); }

@@ -1,0 +1,36 @@
+.venv/
+__pycache__/
+*.pyc
+# Derived reference data and its upstream cache — except the reference database
+# itself, which IS tracked (2026-08-17). It was rebuilt on every image build,
+# which made a deploy depend on two upstream hosts being reachable and generous;
+# one of them answered HTTP 429 after a day of rebuilds and nothing could ship.
+# Three megabytes that change twice a year, against a build that fails when
+# somebody else is having a bad day, is not a close call.
+data/*
+!data/reference.sqlite
+cache/
+# Runtime state: uploaded originals and the database.
+storage/
+*.sqlite
+*.sqlite-*
+# …but the reference database is the one deliberate exception (see above); the
+# blanket *.sqlite rule above would otherwise re-ignore it.
+!data/reference.sqlite
+.env
+
+# Real documents used as the original specification. Never committed: they carry
+# a live door PIN, booking references, ticket numbers, an address and children's
+# ages. tools/make_fixtures.py generates synthetic equivalents that the tests
+# actually use; these stay local for occasional end-to-end runs against real
+# barcodes.
+tests/fixtures/private/
+
+# Real-world corpus lives OUTSIDE this repo in a folder of its own (93 MB, ~16
+# trips, 2018-2026). Never copied in, never committed: it is the family's actual
+# travel paperwork. Point HMTRIP_CORPUS at it to run coverage measurements.
+corpus/
+# A docker-compose deployment's runtime state (.env.example). Not `data/`,
+# which is the repository's own reference data.
+hmtrip-data/
+hmtrip-storage/

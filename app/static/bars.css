@@ -1,0 +1,115 @@
+/* The shared bars (MAUI, hmkit design/maui.md) as this app places them. Paper everywhere, glass only over
+   the map (`.onmap`). Under 600 px the sections, Search and the corner button stand at the bottom.
+   Nothing here may put a transform, filter or backdrop-filter on .top: its fixed children would then be
+   placed against the header instead of the screen. */
+.top{position:sticky;top:0;z-index:20;background:var(--bg);
+ margin-top:calc(-1*env(safe-area-inset-top));padding-top:env(safe-area-inset-top)}
+.toprow{display:flex;align-items:center;gap:8px;min-height:57px;padding:6px 14px;border-bottom:1px solid var(--border)}
+.b{flex:none;position:relative;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;
+ min-height:44px;padding:0;border:1px solid var(--border-strong);border-radius:22px;background:var(--bg-raised);
+ color:var(--text);text-decoration:none;cursor:pointer;list-style:none}
+.b::-webkit-details-marker{display:none}
+.b:hover{background:var(--bg-hover)}
+.b:focus-visible,.pill a:focus-visible{outline:2px solid var(--accent-text);outline-offset:2px}
+.b .ico{width:22px;height:22px;color:inherit}
+.lead{display:flex;flex:none}
+.hmc{font:600 13px/1 var(--font-ui);width:44px;min-width:44px;border-radius:22px}
+.lead .hm-bar__home~.hmc0{display:none}
+.name{min-width:0;flex:0 1 auto}
+/* One width whatever it says, or the sections move when the line under the name changes. */
+@media (min-width:600px){.top:has(.pill) .name{flex:0 1 9rem;width:9rem}}
+@media (min-width:1000px){.top:has(.pill) .name{flex-basis:14rem;width:14rem}}
+/* One size in every app and state (hmkit MAUI P2). */
+.name h1{margin:0;font-size:20px;line-height:1.15;letter-spacing:-.01em;overflow-wrap:anywhere;
+ display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.name p{margin:1px 0 0;font-size:14px;line-height:1.2;color:var(--text-muted);font-weight:600;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.name p:empty{display:none}
+/* With no connection the line says so, after the day. */
+#context[data-net]:not([data-net=""])::after{content:", " attr(data-net);color:var(--danger)}
+.sp{flex:1 1 0}
+.pill{display:flex;gap:2px;padding:4px;border:1px solid var(--border-strong);border-radius:25px;background:var(--bg-raised);flex:none}
+.pill a{display:flex;align-items:center;min-height:36px;padding:0 13px;border-radius:21px;color:var(--text);
+ text-decoration:none;font-weight:600;font-size:15px;white-space:nowrap}
+.pill .on{background:var(--bg-active)}
+.find{display:flex;align-items:center;gap:8px;margin:0;height:44px;padding:0 6px 0 14px;flex:0 1 280px;min-width:0;
+ border:1px solid var(--border-strong);border-radius:22px;background:var(--bg-raised)}
+.find:focus-within{outline:2px solid var(--accent-text);outline-offset:1px}
+.find .ico{width:20px;height:20px;color:var(--text-muted)}
+.find input[type=search]{flex:1;min-width:0;border:0;background:none;padding:0;outline:0;height:40px;font-size:16px;-webkit-appearance:none;appearance:none}
+/* The field has a cross of its own. */
+.find input::-webkit-search-cancel-button{display:none}
+.findx{display:none;width:40px;height:40px;align-items:center;justify-content:center;flex:none}
+.finding .findx{display:flex}
+.findbtn{display:none}
+.dot{position:absolute;top:1px;right:1px;width:10px;height:10px;border-radius:5px;background:var(--accent);box-shadow:0 0 0 2px var(--bg-raised)}
+.hdr-menu{position:relative;flex:none}
+.hdr-menu[open]>summary{background:var(--bg-active)}
+.hdr-panel{position:absolute;right:0;top:calc(100% + 8px);z-index:40;width:max-content;min-width:14rem;max-width:calc(100vw - 28px);
+ max-height:min(70vh,34rem);overflow:auto;padding:6px;background:var(--bg-raised);color:var(--text);
+ border:1px solid var(--border-strong);border-radius:14px;box-shadow:var(--shadow-2)}
+.hdr-panel form{margin:0}
+.hdr-panel a,.hdr-panel button,.hdr-panel label{display:flex;align-items:center;justify-content:space-between;gap:14px;
+ width:100%;min-height:44px;padding:0 12px;border:0;border-radius:9px;background:transparent;color:var(--text);
+ font:inherit;text-align:left;text-decoration:none;cursor:pointer}
+.hdr-panel a:hover,.hdr-panel button:hover,.hdr-panel label:hover{background:var(--bg-hover)}
+.hdr-panel :focus-visible{outline:2px solid var(--accent-text);outline-offset:-2px}
+.hdr-panel hr{border:0;border-top:1px solid var(--border);margin:6px 4px}
+.hdr-panel p{margin:4px 12px;font-size:13px;color:var(--text-muted)}
+.hdr-panel .ico{color:var(--accent-text)}
+.hdr-panel [hidden]{display:none}
+.switch{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:600}
+.switch input{width:22px;height:22px;flex:none}
+
+/* The main act (P9): Today, only during the trip and while today is out of view. */
+.act{position:fixed;z-index:15;left:50%;translate:-50% 0;bottom:calc(20px + env(safe-area-inset-bottom));
+ display:inline-flex;align-items:center;height:44px;padding:0 20px;border-radius:22px;border:1px solid var(--border-strong);
+ background:var(--bg-raised);color:var(--text);font-weight:650;text-decoration:none;box-shadow:var(--shadow-1)}
+.act[hidden]{display:none}
+
+@media (min-width:600px) and (max-width:819px){
+ .find{display:none}.findbtn{display:inline-flex}
+ .finding .find{display:flex;position:fixed;z-index:30;left:14px;right:14px;bottom:calc(14px + var(--kb,0px));height:50px;border-radius:25px;box-shadow:var(--shadow-2)}
+}
+@media (max-width:599px){
+ .name h1{-webkit-line-clamp:1}
+ .sub-page .name h1{-webkit-line-clamp:2}
+ .pill,.findbtn,.corner{position:fixed;z-index:15;transition:translate .2s ease,opacity .2s ease}
+ .pill{left:14px;bottom:calc(14px + env(safe-area-inset-bottom));height:50px;max-width:calc(100vw - 92px)}
+ .pill a{min-height:40px;padding:0 12px}
+ .findbtn{display:inline-flex;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));width:50px;height:50px;border-radius:25px}
+ .corner{right:14px;bottom:calc(72px + env(safe-area-inset-bottom))}
+ .corner>summary,.corner.b{width:50px;height:50px;border-radius:25px}
+ .corner .hdr-panel{top:auto;bottom:calc(100% + 8px)}
+ .act{bottom:calc(72px + env(safe-area-inset-bottom));height:50px;border-radius:25px}
+ .tuck .pill{translate:0 90px;opacity:0}
+ .tuck .corner{translate:0 150px;opacity:0;pointer-events:none}
+ .find{display:none}
+ .finding .find{display:flex;position:fixed;z-index:30;left:14px;right:14px;bottom:calc(14px + max(env(safe-area-inset-bottom),var(--kb,0px)));height:50px;border-radius:25px;box-shadow:var(--shadow-2)}
+ .finding .pill,.finding .corner,.finding .findbtn,.finding .act{display:none}
+}
+@media (max-width:360px){.pill a{padding:0 8px;font-size:14px}}
+@media (prefers-reduced-motion:reduce){.pill,.findbtn,.corner{transition:none}}
+
+/* Over the map the loose controls are glass; the header stays paper, since the map begins under it. */
+@media (max-width:599px){
+ .onmap .pill,.onmap .findbtn,.onmap .corner{background:color-mix(in srgb,var(--bg-raised) 72%,transparent);
+  -webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6)}
+}
+.mapbox{position:relative;overflow:hidden;background:var(--bg-sunken);height:calc(100dvh - var(--toph,58px))}
+.mapbox svg,.mapbox img{display:block;width:100%;height:100%;object-fit:contain}
+.mapbox .fitin{position:absolute;right:14px;bottom:14px}
+.mapbox .none{padding:3rem 1.2rem;text-align:center;color:var(--text-muted)}
+main.full{padding:0;max-width:none}
+
+@media (min-width:1000px){
+ .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .two>main{max-width:none;padding:1.1rem 1.3rem 5rem}
+ .two>.mapbox{position:sticky;top:var(--toph,58px);border-left:1px solid var(--border)}
+}
+@media (max-width:999px){.two>.mapbox{display:none}}
+/* Without a script nothing opens a dialog, so these are part of the page. */
+@media (scripting:none){
+ #ai,#byhand,#newtrip,#thistrip{display:block;position:static;margin:1rem auto}
+ .find .findbtn{display:none}
+}

@@ -1,0 +1,279 @@
+#!/usr/bin/env python3
+"""mount-check <url> --base /<app> [--page REL]... [--cookie 'k=v'] [--json]
+
+The mount gate of blocks/governance.md, run against a live app. <url> is where
+the app answers under test: http://host:port/hmtrip/ for a trial mount, or
+http://host:port/ with --base / for a local run (root-relative URLs then only
+warn, since only a mounted run can tell a right "/" from a wrong one).
+
+Why tooling: one origin is one trust domain. Any script on it acts as the
+signed-in person in every mounted app, so one app's XSS is every app's XSS and
+one app's localStorage.clear() is every app's logout. A check done by reading
+is a check done once; this runs at enroll and at every update.
+
+What it proves, and what it cannot:
+  contract     contract-check passes, base_path matches, anonymous is false
+  csp          script-src without unsafe-inline/unsafe-eval/wildcards, object-src 'none'
+  html         no inline <script>, no on*= handlers, no root-relative URL outside the base
+  js           no localStorage/sessionStorage.clear(), no unfiltered caches.keys() sweep,
+               storage/cache/IndexedDB/cookie names prefixed "<app>:" / "<app>",
+               service worker under the base with a scope under the base
+  cookies      Path under the base, name prefixed, never HMC's hm_* names
+  anonymous    every declared route except health/contract/icon refuses a stranger
+  MANUAL       unsanitised user HTML and the security.md pass: a scanner cannot prove
+               an absence, so these are printed as WARN every time, on purpose.
+Static analysis of shipped JS is pattern-based: a FAIL is a real finding, a PASS
+means "nothing matched", which is why the crawl scope is printed.
+
+--page adds pages to crawl (relative to the base), for screens behind sign-in;
+--cookie sends a session cookie while crawling (never while probing anonymity).
+"""
+import re, sys
+from html.parser import HTMLParser
+from pathlib import Path
+from urllib.parse import urljoin, urlsplit
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import hmcontract as hc
+
+MAX_FILES = 80
+BAD_SRC = ("'unsafe-inline'", "'unsafe-eval'", "*", "http:", "https:", "data:", "blob:")
+
+class Page(HTMLParser):
+    def __init__(self):
+        super().__init__(); self.urls, self.scripts, self.inline, self.handlers = [], [], 0, []
+        self.hmbar = False
+        self._in_script = False; self._buf = ""
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag == "hm-bar": self.hmbar = True
+        for k, v in attrs:
+            if v is None: continue
+            if k.startswith("on"): self.handlers.append(f"<{tag} {k}=>")
+            if k in ("src", "href", "action", "formaction", "poster", "data"):
+                self.urls.append((tag, k, v))
+            if k == "srcset":
+                for part in v.split(","):
+                    if part.strip(): self.urls.append((tag, k, part.split()[0]))
+        if tag == "script":
+            if a.get("src"): self.scripts.append(a["src"])
+            elif (a.get("type") or "").lower() not in ("application/json", "application/ld+json", "importmap"):
+                self._in_script, self._buf = True, ""
+        if tag == "link" and (a.get("rel") or "").lower() in ("modulepreload", "manifest") and a.get("href"):
+            self.scripts.append(a["href"]) if a["rel"].lower() == "modulepreload" else None
+    def handle_data(self, data):
+        if self._in_script: self._buf += data
+    def handle_endtag(self, tag):
+        if tag == "script" and self._in_script:
+            if self._buf.strip(): self.inline += 1
+            self._in_script = False
+
+def csp_check(rep, where, headers):
+    raw = headers.get("Content-Security-Policy")
+    if not rep.check(bool(raw), f"csp: header present on {where}", "no Content-Security-Policy"): return
+    d = {}
+    for part in raw.split(";"):
+        bits = part.split()
+        if bits: d[bits[0].lower()] = bits[1:]
+    script = d.get("script-src", d.get("default-src"))
+    if rep.check(script is not None, f"csp: script-src on {where}", "neither script-src nor default-src"):
+        bad = [s for s in script if s in BAD_SRC]
+        rep.check(not bad, f"csp: script-src is strict on {where}", f"allows {' '.join(bad)}")
+    obj = d.get("object-src", d.get("default-src"))
+    rep.check(obj == ["'none'"], f"csp: object-src 'none' on {where}", f"got {obj}")
+    for extra in ("script-src-attr", "script-src-elem"):
+        if extra in d:
+            bad = [s for s in d[extra] if s in BAD_SRC]
+            rep.check(not bad, f"csp: {extra} strict on {where}", f"allows {' '.join(bad)}")
+
+def cookie_check(rep, where, headers, app, base):
+    for sc in headers.get_all("Set-Cookie") or []:
+        name = sc.split("=", 1)[0].strip()
+        attrs = {k.strip().lower(): (v.strip() if v else "") for k, _, v in
+                 (p.partition("=") for p in sc.split(";")[1:])}
+        path = attrs.get("path", "")
+        rep.check(not name.lower().startswith("hm_"), f"cookies: {name} is not an HMC name",
+                  "hm_* belongs to HMC; an app setting one shadows the SSO cookie")
+        rep.check(re.match(rf"^(__Secure-)?{app}", name, re.I) is not None,
+                  f"cookies: {name} prefixed with {app}", "names collide on a shared origin")
+        if base != "/":
+            rep.check(path == base + "/" or path.startswith(base + "/"), f"cookies: {name} Path under {base}/",
+                      f"Path={path or '(unset: defaults to the request directory)'}")
+
+JS_RULES = [  # (regex, fail message) -- each a thing that already broke once
+    (r"\b(localStorage|sessionStorage)\s*\.\s*clear\s*\(", "clears the whole origin's storage"),
+    (r"\b(localStorage|sessionStorage)\s*\[\s*\]\s*=", "storage write without a key"),
+]
+
+def js_check(rep, url, text, app, base, mounted):
+    short = url
+    for rx, why in JS_RULES:
+        if re.search(rx, text): rep.fail(f"js: {short}", why)
+    for m in re.finditer(r"caches\s*\.\s*keys\s*\(\s*\)", text):
+        near = text[m.end(): m.end() + 400]
+        if "delete" in near and not re.search(r"startsWith|\.filter\s*\(|indexOf|===|==|includes", near):
+            rep.fail(f"js: {short}", "caches.keys() then delete with no prefix filter: deletes every app's caches")
+    for fn, what in (("localStorage", "localStorage key"), ("sessionStorage", "sessionStorage key")):
+        for m in re.finditer(rf"\b{fn}\s*\.\s*(?:setItem|getItem|removeItem)\s*\(\s*([\"'`])([^\"'`]*)\1", text):
+            if not m.group(2).startswith(app + ":"):
+                rep.fail(f"js: {short}", f"{what} {m.group(2)!r} not prefixed {app}:")
+    for m in re.finditer(r"\bcaches\s*\.\s*(?:open|delete)\s*\(\s*([\"'`])([^\"'`]*)\1", text):
+        if not m.group(2).startswith(app + ":"):
+            rep.fail(f"js: {short}", f"Cache Storage name {m.group(2)!r} not prefixed {app}:")
+    for m in re.finditer(r"\bindexedDB\s*\.\s*(?:open|deleteDatabase)\s*\(\s*([\"'`])([^\"'`]*)\1", text):
+        if not m.group(2).startswith(app + ":"):
+            rep.fail(f"js: {short}", f"IndexedDB name {m.group(2)!r} not prefixed {app}:")
+    for m in re.finditer(r"document\s*\.\s*cookie\s*=\s*([\"'`])\s*([^=\"'`]+)=", text):
+        if not re.match(rf"^(__Secure-)?{app}", m.group(2).strip(), re.I):
+            rep.fail(f"js: {short}", f"cookie {m.group(2).strip()!r} set from JS not prefixed {app}")
+    sw = []
+    for m in re.finditer(r"serviceWorker\s*\.\s*register\s*\(\s*([\"'`])([^\"'`]*)\1([^)]*)\)", text):
+        path, rest = m.group(2), m.group(3)
+        sw.append(path)
+        if path.startswith("/") and (base == "/" or not path.startswith(base + "/")):
+            (rep.fail if mounted else rep.warn)(f"js: {short}", f"service worker {path!r} is root-relative, outside {base}/")
+        sm = re.search(r"scope\s*:\s*([\"'`])([^\"'`]*)\1", rest)
+        if sm and sm.group(2).startswith("/") and (base == "/" or not sm.group(2).startswith(base + "/")):
+            (rep.fail if mounted else rep.warn)(f"js: {short}", f"service worker scope {sm.group(2)!r} outside {base}/")
+    # A literal joined onto something before it (`BASE + "/login"`) is a
+    # suffix, not a URL: the runtime prefix is the base, which a pattern
+    # cannot see. hmtrip's passkey.js does exactly that and was a false FAIL
+    # at its first real enrollment (HMC S2, 2026-09-25). A bare literal still fails.
+    # A router's own route table is not a URL either: `{path:"/login"}` and
+    # `redirect:"/login"` resolve under the history base the app hands the
+    # router (createWebHistory(BASE + "/")), so they must stay bare. hmbi's
+    # vue-router table was a false FAIL at /hmbi (HMC S3b step 5, 2026-09-26).
+    for m in re.finditer(r"(?<![\w)\]]\s\+\s)(?<![\w)\]]\+\s)(?<![\w)\]]\s\+)(?<![\w)\]]\+)"
+                         r"([\"'`])(/(?:api|assets|static|_app|sw\.js|login|logout|healthz|\.well-known)\b[^\"'`\s]*)\1", text):
+        if re.search(r"\b(?:path|redirect)\s*:\s*$", text[max(0, m.start() - 20):m.start()]):
+            continue
+        (rep.fail if mounted else rep.warn)(f"js: {short}",
+            f"root-relative URL {m.group(2)!r}: mounted, it lands in another app")
+    if re.search(r"\beval\s*\(|new\s+Function\s*\(", text):
+        rep.warn(f"js: {short}", "eval/new Function present; CSP blocks it, so it is dead or broken code")
+    n = len(re.findall(r"\.(?:innerHTML|outerHTML)\s*=|insertAdjacentHTML\s*\(", text))
+    if n: rep.warn(f"js: {short}", f"{n} HTML sink(s): confirm none takes user input unsanitised")
+    return sw
+
+def imports(text):
+    for m in re.finditer(r"(?:\bimport\s*(?:[\w*{}\s,]+from\s*)?|\bimport\s*\(\s*)([\"'])([^\"']+\.m?js)\1", text):
+        yield m.group(2)
+
+def main(a):
+    js = "--json" in a; a = [x for x in a if x != "--json"]
+    opt = {"--base": None, "--cookie": None}; pages = []
+    i = 0; rest = []
+    while i < len(a):
+        if a[i] in opt: opt[a[i]] = a[i + 1]; i += 2
+        elif a[i] == "--page": pages.append(a[i + 1]); i += 2
+        else: rest.append(a[i]); i += 1
+    if len(rest) != 1 or not opt["--base"]: sys.exit(__doc__)
+    url, base = hc.base_url(rest[0]), (opt["--base"].rstrip("/") or "/")
+    mounted = base != "/"
+    rep = hc.Report("mount-check")
+    doc = hc.contract(url, rep, base)
+    if doc is None: return rep.emit(js)
+    app = doc["app"]
+    rep.check(doc.get("anonymous") is False, "contract: anonymous is false",
+              "must be declared false: anonymous access on the shared origin is refused at enroll")
+    origin = "{0.scheme}://{0.netloc}".format(urlsplit(url))
+    hdrs = {"Cookie": opt["--cookie"]} if opt["--cookie"] else {}
+
+    seen, queue, sw_paths, crawled = set(), [url] + [url + p for p in pages], [], []
+    while queue and len(seen) < MAX_FILES:
+        u = queue.pop(0)
+        if u in seen: continue
+        seen.add(u)
+        st, h, body = hc.fetch(u, hdrs)
+        rel = u[len(origin):]
+        if st in (301, 302, 303, 307, 308):
+            loc = h.get("Location", "")
+            tgt = urljoin(u, loc)
+            if urlsplit(tgt).netloc == urlsplit(url).netloc:
+                # `/_hmc/` is HMC's own prefix on the origin (spec §2 rule 2): a signed-out page
+                # sends the person to `/_hmc/login?next=...` (§3). Allowed, and not crawled: it is
+                # HMC's page, not the app's (hmtrip 2.43.0 failed here, 2026-12-01).
+                hmc = urlsplit(tgt).path.startswith("/_hmc/")
+                if mounted:
+                    rep.check(hmc or urlsplit(tgt).path.startswith(base + "/"),
+                              f"redirect: {rel} stays under {base}/ or /_hmc/", f"Location {loc!r}")
+                if not hmc: queue.append(tgt)
+            cookie_check(rep, rel, h, app, base)
+            continue
+        if st != 200:
+            rep.warn(f"crawl: {rel}", f"HTTP {st}"); continue
+        crawled.append(rel)
+        cookie_check(rep, rel, h, app, base)
+        ct = (h.get("Content-Type") or "").split(";")[0].strip()
+        text = body.decode("utf-8", "replace")
+        if ct == "text/html":
+            csp_check(rep, rel, h)
+            pg = Page(); pg.feed(text)
+            rep.check(pg.inline == 0, f"html: {rel} has no inline script", f"{pg.inline} inline <script> block(s)")
+            rep.check(not pg.handlers, f"html: {rel} has no inline handlers", ", ".join(pg.handlers[:5]))
+            # <hm-bar> renews hm_access (15 min); without it an HMC sign-in
+            # lapses every quarter hour. Two apps were enrolled without it
+            # (hmtrip S1, hmbi 1.04.1) because the rule was only prose
+            # (blocks/governance.md).
+            rep.check(pg.hmbar, f"html: {rel} renders <hm-bar>",
+                      "no <hm-bar> element: nothing renews hm_access, sign-in lapses in 15 min")
+            for tag, attr, v in pg.urls:
+                # /_hmc/ is HMC's own prefix and the one root-relative URL a
+                # mounted app may use (contract/spec.md §2 rule 2): <hm-bar>
+                # and a managed app's "Sign in with HMC" link both need it.
+                if v.startswith("/_hmc/"):
+                    continue
+                if v.startswith("/") and not v.startswith("//") and (not mounted or not v.startswith(base + "/")) and v != base:
+                    (rep.fail if mounted else rep.warn)(f"html: {rel}", f"root-relative {tag}[{attr}]={v!r}")
+            for s in pg.scripts:
+                t = urljoin(u, s)
+                if t.startswith(origin): queue.append(t)
+            for tag, attr, v in pg.urls:
+                t = urljoin(u, v)
+                if tag == "a" and t.startswith(url) and t.split("#")[0] not in seen and len(seen) + len(queue) < MAX_FILES // 2:
+                    queue.append(t.split("#")[0])
+                if tag == "link" and v.endswith((".webmanifest", "manifest.json")): queue.append(t)
+        elif ct in ("text/javascript", "application/javascript", "application/x-javascript"):
+            if u.rstrip("/").endswith("sw.js"):
+                swa = h.get("Service-Worker-Allowed")
+                if swa and mounted:
+                    rep.check(swa.startswith(base + "/"), f"sw: {rel} Service-Worker-Allowed under {base}/", f"got {swa!r}")
+            sw_paths += js_check(rep, rel, text, app, base, mounted)
+            for s in imports(text):
+                t = urljoin(u, s)
+                if t.startswith(origin): queue.append(t)
+        elif ct in ("application/manifest+json",) or u.endswith((".webmanifest", "manifest.json")):
+            import json as _j
+            try:
+                m = _j.loads(text)
+                for k in ("scope", "start_url"):
+                    v = m.get(k)
+                    if v and mounted and v.startswith("/"):
+                        rep.check(v.startswith(base + "/"), f"manifest: {k} under {base}/", f"{k}={v!r}")
+            except ValueError: rep.warn(f"manifest: {rel}", "not JSON")
+    for p in sw_paths:
+        t = urljoin(url, p)
+        if t not in seen and t.startswith(origin):
+            st, h, body = hc.fetch(t)
+            if st == 200: js_check(rep, t[len(origin):], body.decode("utf-8", "replace"), app, base, mounted); crawled.append(t[len(origin):])
+
+    allow = {doc["health"], ".well-known/hm-app.json", doc.get("icon")}
+    routes = []
+    for k in ("search", "resolve", "events"):
+        if doc.get(k): routes.append(doc[k])
+    for k, v in (doc.get("admin") or {}).items():
+        routes.append(v["url"] if isinstance(v, dict) else v)
+    if doc.get("ingest"): routes.append(doc["ingest"]["url"])
+    for r in routes:
+        if r in allow: continue
+        r2 = re.sub(r"\{[^}]+\}", "x", r)
+        st, h, _ = hc.fetch(url + r2)
+        if st == 405: st, h, _ = hc.fetch(url + r2, {"Content-Type": "application/json"}, method="POST")
+        if st == 404: rep.warn(f"anonymous: {r}", "declared in the contract but 404"); continue
+        rep.check(st in (401, 403) or (st in (302, 303) and "login" in (h.get("Location") or "")),
+                  f"anonymous: {r} refuses a stranger", f"HTTP {st} without credentials")
+    rep.warn("MANUAL: user-supplied HTML", "no scanner proves sanitising; review every HTML sink")
+    rep.warn("MANUAL: security.md publication pass", "HMC's tunnel publishes the app; the pass must be on record")
+    rep.rows.insert(0, ("INFO", f"crawled {len(crawled)} file(s)", ", ".join(crawled[:12]) + (" ..." if len(crawled) > 12 else "")))
+    return rep.emit(js)
+
+if __name__ == "__main__": sys.exit(main(sys.argv[1:]))

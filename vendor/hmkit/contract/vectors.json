@@ -1,0 +1,1350 @@
+{
+ "about": "hm-access/1 verification vectors; see contract/spec.md \u00a73. Check order is normative. payloads: routing bodies (1.8, \u00a711) with the verdict a reader must reach. Classify all/basis payloads follow contract 1.32.",
+ "iss": "hmc",
+ "aud": "https://hmc.example",
+ "now": 1790000000,
+ "leeway": 30,
+ "jwks": {
+  "keys": [
+   {
+    "kty": "OKP",
+    "crv": "Ed25519",
+    "kid": "mock-1",
+    "alg": "EdDSA",
+    "use": "sig",
+    "x": "11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo"
+   }
+  ]
+ },
+ "cases": [
+  {
+   "name": "valid",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6Im1vY2stMSJ9.eyJpc3MiOiJobWMiLCJhdWQiOiJodHRwczovL2htYy5leGFtcGxlIiwic3ViIjoiYWxpY2UiLCJpYXQiOjE3ODk5OTk5NDAsImV4cCI6MTc5MDAwMDg0MCwianRpIjoidjEifQ.9dSIL8Tot4MEZOPrlUcoHlcKtUEPVc7QHC4s7PWgQ12VZ-_vk15GTksdhJrPGV62jlrj99kPIEc9Hj8s6Oq0Dw",
+   "expect": "valid"
+  },
+  {
+   "name": "valid within leeway after exp",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6Im1vY2stMSJ9.eyJpc3MiOiJobWMiLCJhdWQiOiJodHRwczovL2htYy5leGFtcGxlIiwic3ViIjoiYWxpY2UiLCJpYXQiOjE3ODk5OTkwODAsImV4cCI6MTc4OTk5OTk4MCwianRpIjoidjEifQ.t7ax3JwboVuArQLLLpmJ7XaVxoAELv2WAF5gFGKvz-mTiR6fMIRvRQx9fqpF3jxn1UxFMHF4i5vewcoR5eJ4Bw",
+   "expect": "valid"
+  },
+  {
+   "name": "expired",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6Im1vY2stMSJ9.eyJpc3MiOiJobWMiLCJhdWQiOiJodHRwczovL2htYy5leGFtcGxlIiwic3ViIjoiYWxpY2UiLCJpYXQiOjE3ODk5OTkwMDAsImV4cCI6MTc4OTk5OTkwMCwianRpIjoidjEifQ.sNmsuP7Vvpd83VAgtW1VvohyCXZS9VhuM3GjVhPxaG4uq36E1LETQJZrruEROJYX5M5ZaT0mnWyn5G-z3xbpCg",
+   "expect": "expired"
+  },
+  {
+   "name": "issued in the future",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6Im1vY2stMSJ9.eyJpc3MiOiJobWMiLCJhdWQiOiJodHRwczovL2htYy5leGFtcGxlIiwic3ViIjoiYWxpY2UiLCJpYXQiOjE3OTAwMDAxMjAsImV4cCI6MTc5MDAwMDkwMCwianRpIjoidjEifQ.x7ExXEaD6Q09_x5o45TY5O63WsbDBNhXl9_h41cCCU8Eemdiv7Zv_8BfEQ0Y_qQ_SfZSbIoydVijDVxE8QkxDQ",
+   "expect": "iat"
+  },
+  {
+   "name": "lifetime over 15 minutes",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6Im1vY2stMSJ9.eyJpc3MiOiJobWMiLCJhdWQiOiJodHRwczovL2htYy5leGFtcGxlIiwic3ViIjoiYWxpY2UiLCJpYXQiOjE3ODk5OTk5NDAsImV4cCI6MTc5MDAwMzYwMCwianRpIjoidjEifQ.7plwh1HG2-EEgi2yWxHAcQcMU4GVNsDqsLZ-wSNZ1pgKsP9_38a6PibD3YiT8PKa6WcQRtPOOAzxE-sN96fxCw",
+   "expect": "ttl"
+  },
+  {
+   "name": "wrong audience",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6Im1vY2stMSJ9.eyJpc3MiOiJobWMiLCJhdWQiOiJodHRwczovL290aGVyLmV4YW1wbGUiLCJzdWIiOiJhbGljZSIsImlhdCI6MTc4OTk5OTk0MCwiZXhwIjoxNzkwMDAwODQwLCJqdGkiOiJ2MSJ9.uaCOU90EqNjMZ8jt1WRuGj9lsHibMqdRF_cBGIvSG_LgjmEuy6Q1y1Y-JCXogSMnUy3bu36dOlnZoXOBCRnVCg",
+   "expect": "aud"
+  },
+  {
+   "name": "wrong issuer",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6Im1vY2stMSJ9.eyJpc3MiOiJzb21lb25lIiwiYXVkIjoiaHR0cHM6Ly9obWMuZXhhbXBsZSIsInN1YiI6ImFsaWNlIiwiaWF0IjoxNzg5OTk5OTQwLCJleHAiOjE3OTAwMDA4NDAsImp0aSI6InYxIn0.VHVoXgTQa6K6wEVT0KKXQEv9jsidXRMk4vVoEqwTDBa1ld5OELiZdNpELGIKxGaTX_SxRamu2nm1isgCW5aRCw",
+   "expect": "iss"
+  },
+  {
+   "name": "empty subject",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6Im1vY2stMSJ9.eyJpc3MiOiJobWMiLCJhdWQiOiJodHRwczovL2htYy5leGFtcGxlIiwic3ViIjoiIiwiaWF0IjoxNzg5OTk5OTQwLCJleHAiOjE3OTAwMDA4NDAsImp0aSI6InYxIn0.zAqljWO8yXg4C5xgxivj1kGkCsuoL1F52OYM0zYTourdA2ywIOF4QaY6jujmvZVPLVZYTJ0Qzvgz54DDwPm4Bg",
+   "expect": "sub"
+  },
+  {
+   "name": "unknown kid",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6Im5vcGUifQ.eyJpc3MiOiJobWMiLCJhdWQiOiJodHRwczovL2htYy5leGFtcGxlIiwic3ViIjoiYWxpY2UiLCJpYXQiOjE3ODk5OTk5NDAsImV4cCI6MTc5MDAwMDg0MCwianRpIjoidjEifQ.FovxPsRjymjdGExaCTGSYpGcArJqJM9TT2pasBmL2tBesAr68KffgyrCaD0AaEQ3f3Py8z1S_PyA2VjaRwh8DA",
+   "expect": "kid"
+  },
+  {
+   "name": "alg none",
+   "token": "eyJhbGciOiJub25lIiwidHlwIjoiSldUIiwia2lkIjoibW9jay0xIn0.eyJpc3MiOiJobWMiLCJhdWQiOiJodHRwczovL2htYy5leGFtcGxlIiwic3ViIjoiYWxpY2UiLCJpYXQiOjE3ODk5OTk5NDAsImV4cCI6MTc5MDAwMDg0MCwianRpIjoidjEifQ.bPpYMpnjhNJYZF0Qhbrj7--3tpJJyusCEyRqquEJ-7bPTeKTCd5rAAT4nSVDOOba5xiOkdlinEVnjbMzGCzFBQ",
+   "expect": "alg"
+  },
+  {
+   "name": "signed by another key",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6Im1vY2stMSJ9.eyJpc3MiOiJobWMiLCJhdWQiOiJodHRwczovL2htYy5leGFtcGxlIiwic3ViIjoiYWxpY2UiLCJpYXQiOjE3ODk5OTk5NDAsImV4cCI6MTc5MDAwMDg0MCwianRpIjoidjEifQ.i6MFKEibJXYYuzZrOvKRrPetd7Thb1ODkzV-_krkmHlA2neW-mvfR1qO1V3OhdJtYI9pQ9LVB_WWrWit4aaZBw",
+   "expect": "signature"
+  },
+  {
+   "name": "payload swapped after signing",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6Im1vY2stMSJ9.eyJpc3MiOiJobWMiLCJhdWQiOiJodHRwczovL2htYy5leGFtcGxlIiwic3ViIjoibWFsbG9yeSIsImlhdCI6MTc4OTk5OTk0MCwiZXhwIjoxNzkwMDAwODQwLCJqdGkiOiJ2MSJ9.9dSIL8Tot4MEZOPrlUcoHlcKtUEPVc7QHC4s7PWgQ12VZ-_vk15GTksdhJrPGV62jlrj99kPIEc9Hj8s6Oq0Dw",
+   "expect": "signature"
+  },
+  {
+   "name": "malformed",
+   "token": "not.a.jwt.at.all",
+   "expect": "malformed"
+  },
+  {
+   "name": "claims are an array, not an object",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6Im1vY2stMSJ9.WzFd.ahD_XzMSjuckM7-tREI357qnjvUTOLbZdwYoVk0wp3HrKu7GDjZtXcJnvae26vxNZPhu1rpmwJPHKA131exDAA",
+   "expect": "malformed"
+  },
+  {
+   "name": "header is an array, not an object",
+   "token": "W3siYWxnIjoiRWREU0EiLCJ0eXAiOiJKV1QiLCJraWQiOiJtb2NrLTEifV0.eyJpc3MiOiJobWMiLCJhdWQiOiJodHRwczovL2htYy5leGFtcGxlIiwic3ViIjoiYWxpY2UiLCJpYXQiOjE3ODk5OTk5NDAsImV4cCI6MTc5MDAwMDg0MCwianRpIjoidjEifQ.7C1KEYAFtlCM3bXqHl5uyV1FOppZAXsM3mm2IdsAdmtB7UYz9j6p_YAcm6nybUapZ7_b5GoAY5sR6lpXHS7kDA",
+   "expect": "malformed"
+  },
+  {
+   "name": "iat and exp are booleans",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6Im1vY2stMSJ9.eyJpc3MiOiJobWMiLCJhdWQiOiJodHRwczovL2htYy5leGFtcGxlIiwic3ViIjoiYWxpY2UiLCJpYXQiOnRydWUsImV4cCI6dHJ1ZSwianRpIjoidjEifQ.2YaS0wLVK864e60XzoaLT77uogBmcY3KAv-vSOBjwbjpgGStVd2luyPjMh6B5YOCdzKnYTKvfocP12G3gvIxCw",
+   "expect": "exp"
+  }
+ ],
+ "payloads": [
+  {
+   "name": "ingest: stored",
+   "route": "ingest",
+   "body": {
+    "from": {
+     "app": "hmfoto",
+     "uri": "hm://hmfoto/photo/812",
+     "label": "IMG_0812"
+    },
+    "duplicate": false
+   },
+   "expect": "valid"
+  },
+  {
+   "name": "ingest: a retry answers the existing item",
+   "route": "ingest",
+   "body": {
+    "from": {
+     "app": "hmfoto",
+     "uri": "hm://hmfoto/photo/812",
+     "label": "IMG_0812"
+    },
+    "duplicate": true
+   },
+   "expect": "valid"
+  },
+  {
+   "name": "ingest: duplicate missing",
+   "route": "ingest",
+   "body": {
+    "from": {
+     "app": "hmfoto",
+     "uri": "hm://hmfoto/photo/812",
+     "label": "IMG_0812"
+    }
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "ingest: uri is not hm://",
+   "route": "ingest",
+   "body": {
+    "from": {
+     "app": "hmfoto",
+     "uri": "https://x/photo/1",
+     "label": "IMG_0812"
+    },
+    "duplicate": false
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "ingest: uri names another app",
+   "route": "ingest",
+   "body": {
+    "from": {
+     "app": "hmfoto",
+     "uri": "hm://hmeme/meme/1",
+     "label": "IMG_0812"
+    },
+    "duplicate": false
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "resolve: an item",
+   "route": "resolve",
+   "body": {
+    "uri": "hm://hmfoto/photo/812",
+    "label": "IMG_0812",
+    "url": "photos/812",
+    "kind": "photo"
+   },
+   "expect": "valid"
+  },
+  {
+   "name": "resolve: absolute url",
+   "route": "resolve",
+   "body": {
+    "uri": "hm://hmfoto/photo/812",
+    "label": "IMG_0812",
+    "url": "/hmfoto/photos/812",
+    "kind": "photo"
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "resolve: kind is not the uri's",
+   "route": "resolve",
+   "body": {
+    "uri": "hm://hmfoto/photo/812",
+    "label": "IMG_0812",
+    "url": "photos/812",
+    "kind": "picture"
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "search: rows, partial",
+   "route": "search",
+   "body": {
+    "rows": [
+     {
+      "from": {
+       "app": "hmfoto",
+       "uri": "hm://hmfoto/photo/812",
+       "label": "IMG_0812"
+      },
+      "snippet": "sea",
+      "score": 0.4
+     },
+     {
+      "from": {
+       "app": "hmfoto",
+       "uri": "hm://hmfoto/photo/812",
+       "label": "IMG_0812"
+      }
+     }
+    ],
+    "partial": true
+   },
+   "expect": "valid"
+  },
+  {
+   "name": "search: nothing found",
+   "route": "search",
+   "body": {
+    "rows": [],
+    "partial": false
+   },
+   "expect": "valid"
+  },
+  {
+   "name": "search: score is text",
+   "route": "search",
+   "body": {
+    "rows": [
+     {
+      "from": {
+       "app": "hmfoto",
+       "uri": "hm://hmfoto/photo/812",
+       "label": "IMG_0812"
+      },
+      "score": "high"
+     }
+    ],
+    "partial": false
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "search: partial missing",
+   "route": "search",
+   "body": {
+    "rows": []
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "events: one page",
+   "route": "events",
+   "body": {
+    "events": [
+     {
+      "id": "e41",
+      "at": 1790000000,
+      "type": "added",
+      "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+      "from": {
+       "app": "hmfoto",
+       "uri": "hm://hmfoto/photo/812",
+       "label": "IMG_0812"
+      },
+      "person": "alice",
+      "via": "bot"
+     },
+     {
+      "id": "e42",
+      "at": 1790000000,
+      "type": "removed",
+      "sha256": null,
+      "from": {
+       "app": "hmfoto",
+       "uri": "hm://hmfoto/photo/812",
+       "label": "IMG_0812"
+      },
+      "person": "alice",
+      "via": "ingest"
+     }
+    ],
+    "cursor": "e42"
+   },
+   "expect": "valid"
+  },
+  {
+   "name": "events: nothing new",
+   "route": "events",
+   "body": {
+    "events": [],
+    "cursor": "e42"
+   },
+   "expect": "valid"
+  },
+  {
+   "name": "events: via mail (1.62)",
+   "route": "events",
+   "body": {
+    "events": [
+     {
+      "id": "e41",
+      "at": 1790000000,
+      "type": "added",
+      "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+      "from": {
+       "app": "hmfoto",
+       "uri": "hm://hmfoto/photo/812",
+       "label": "IMG_0812"
+      },
+      "person": "alice",
+      "via": "mail"
+     }
+    ],
+    "cursor": "e41"
+   },
+   "expect": "valid"
+  },
+  {
+   "name": "events: via unknown",
+   "route": "events",
+   "body": {
+    "events": [
+     {
+      "id": "e41",
+      "at": 1790000000,
+      "type": "added",
+      "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+      "from": {
+       "app": "hmfoto",
+       "uri": "hm://hmfoto/photo/812",
+       "label": "IMG_0812"
+      },
+      "person": "alice",
+      "via": "email"
+     }
+    ],
+    "cursor": "e41"
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "events: newest first",
+   "route": "events",
+   "body": {
+    "events": [
+     {
+      "id": "e41",
+      "at": 1790000000,
+      "type": "added",
+      "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+      "from": {
+       "app": "hmfoto",
+       "uri": "hm://hmfoto/photo/812",
+       "label": "IMG_0812"
+      },
+      "person": "alice",
+      "via": "bot"
+     },
+     {
+      "id": "e40",
+      "at": 1789999995,
+      "type": "added",
+      "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+      "from": {
+       "app": "hmfoto",
+       "uri": "hm://hmfoto/photo/812",
+       "label": "IMG_0812"
+      },
+      "person": "alice",
+      "via": "bot"
+     }
+    ],
+    "cursor": "e41"
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "events: id repeated",
+   "route": "events",
+   "body": {
+    "events": [
+     {
+      "id": "e41",
+      "at": 1790000000,
+      "type": "added",
+      "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+      "from": {
+       "app": "hmfoto",
+       "uri": "hm://hmfoto/photo/812",
+       "label": "IMG_0812"
+      },
+      "person": "alice",
+      "via": "bot"
+     },
+     {
+      "id": "e41",
+      "at": 1790000000,
+      "type": "added",
+      "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+      "from": {
+       "app": "hmfoto",
+       "uri": "hm://hmfoto/photo/812",
+       "label": "IMG_0812"
+      },
+      "person": "alice",
+      "via": "bot"
+     }
+    ],
+    "cursor": "e41"
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "events: sha256 upper case",
+   "route": "events",
+   "body": {
+    "events": [
+     {
+      "id": "e41",
+      "at": 1790000000,
+      "type": "added",
+      "sha256": "9F86D081884C7D659A2FEAA0C55AD015A3BF4F1B2B0B822CD15D6C15B0F00A08",
+      "from": {
+       "app": "hmfoto",
+       "uri": "hm://hmfoto/photo/812",
+       "label": "IMG_0812"
+      },
+      "person": "alice",
+      "via": "bot"
+     }
+    ],
+    "cursor": "e41"
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "classify request: prompts and examples",
+   "route": "classify.request",
+   "body": {
+    "uri": "hm://hmfoto/photo/812",
+    "rulesets": [
+     {
+      "id": "art",
+      "prompts": [
+       "a painting",
+       "\u043a\u0430\u0440\u0442\u0438\u043d\u0430"
+      ],
+      "examples": [
+       "hm://hmfoto/photo/3"
+      ]
+     }
+    ]
+   },
+   "expect": "valid"
+  },
+  {
+   "name": "classify request: zero-shot",
+   "route": "classify.request",
+   "body": {
+    "uri": "hm://hmfoto/photo/812",
+    "rulesets": [
+     {
+      "id": "food",
+      "prompts": [
+       "a dish"
+      ]
+     }
+    ]
+   },
+   "expect": "valid"
+  },
+  {
+   "name": "classify request: neither prompts nor examples",
+   "route": "classify.request",
+   "body": {
+    "uri": "hm://hmfoto/photo/812",
+    "rulesets": [
+     {
+      "id": "art"
+     }
+    ]
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "classify request: no rulesets",
+   "route": "classify.request",
+   "body": {
+    "uri": "hm://hmfoto/photo/812",
+    "rulesets": []
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "classify: scores and model",
+   "route": "classify",
+   "body": {
+    "scores": {
+     "art": 1.42,
+     "food": -0.3
+    },
+    "model": "siglip2-vit-b16"
+   },
+   "expect": "valid"
+  },
+  {
+   "name": "classify: model missing",
+   "route": "classify",
+   "body": {
+    "scores": {
+     "art": 1.42
+    }
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "classify request: all first page",
+   "route": "classify.request",
+   "body": {
+    "all": true,
+    "rulesets": [
+     {
+      "id": "art",
+      "prompts": [
+       "a painting"
+      ],
+      "examples": [
+       "hm://hmfoto/photo/3"
+      ]
+     }
+    ],
+    "limit": 200,
+    "after": null
+   },
+   "expect": "valid"
+  },
+  {
+   "name": "classify request: all resumes with source basis",
+   "route": "classify.request",
+   "body": {
+    "all": true,
+    "rulesets": [
+     {
+      "id": "art",
+      "prompts": [
+       "a painting"
+      ],
+      "examples": [
+       "hm://hmfoto/photo/3"
+      ]
+     }
+    ],
+    "limit": 200,
+    "after": "8",
+    "basis": {
+     "art": {
+      "model": "test-model",
+      "method": "combined",
+      "example_centroid": [
+       1.0,
+       0.0
+      ],
+      "other_centroid": [
+       0.0,
+       1.0
+      ],
+      "scales": {
+       "zero_shot": 0.2,
+       "few_shot": 0.3
+      }
+     }
+    }
+   },
+   "expect": "valid"
+  },
+  {
+   "name": "classify request: single with source examples absent locally",
+   "route": "classify.request",
+   "body": {
+    "uri": "hm://hmstress/photo/8",
+    "rulesets": [
+     {
+      "id": "art",
+      "prompts": [
+       "a painting"
+      ],
+      "examples": [
+       "hm://hmfoto/photo/3"
+      ]
+     }
+    ],
+    "basis": {
+     "art": {
+      "model": "test-model",
+      "method": "few-shot",
+      "example_centroid": [
+       1.0,
+       0.0
+      ],
+      "other_centroid": [
+       0.0,
+       1.0
+      ],
+      "scales": {}
+     }
+    }
+   },
+   "expect": "valid"
+  },
+  {
+   "name": "classify request: zero-shot basis",
+   "route": "classify.request",
+   "body": {
+    "all": true,
+    "rulesets": [
+     {
+      "id": "art",
+      "prompts": [
+       "a painting"
+      ],
+      "examples": [
+       "hm://hmfoto/photo/3"
+      ]
+     }
+    ],
+    "limit": 200,
+    "after": null,
+    "basis": {
+     "art": {
+      "model": "test-model",
+      "method": "zero-shot",
+      "scales": {}
+     }
+    }
+   },
+   "expect": "valid"
+  },
+  {
+   "name": "classify request: uri and all together",
+   "route": "classify.request",
+   "body": {
+    "all": true,
+    "rulesets": [
+     {
+      "id": "art",
+      "prompts": [
+       "a painting"
+      ],
+      "examples": [
+       "hm://hmfoto/photo/3"
+      ]
+     }
+    ],
+    "limit": 200,
+    "after": null,
+    "uri": "hm://hmfoto/photo/8"
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "classify request: limit too large",
+   "route": "classify.request",
+   "body": {
+    "all": true,
+    "rulesets": [
+     {
+      "id": "art",
+      "prompts": [
+       "a painting"
+      ],
+      "examples": [
+       "hm://hmfoto/photo/3"
+      ]
+     }
+    ],
+    "limit": 501,
+    "after": null
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "classify request: boolean limit",
+   "route": "classify.request",
+   "body": {
+    "all": true,
+    "rulesets": [
+     {
+      "id": "art",
+      "prompts": [
+       "a painting"
+      ],
+      "examples": [
+       "hm://hmfoto/photo/3"
+      ]
+     }
+    ],
+    "limit": true,
+    "after": null
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "classify request: malformed last id",
+   "route": "classify.request",
+   "body": {
+    "all": true,
+    "rulesets": [
+     {
+      "id": "art",
+      "prompts": [
+       "a painting"
+      ],
+      "examples": [
+       "hm://hmfoto/photo/3"
+      ]
+     }
+    ],
+    "limit": 200,
+    "after": "bad/id"
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "classify request: duplicate rules",
+   "route": "classify.request",
+   "body": {
+    "all": true,
+    "rulesets": [
+     {
+      "id": "art",
+      "prompts": [
+       "a painting"
+      ],
+      "examples": [
+       "hm://hmfoto/photo/3"
+      ]
+     },
+     {
+      "id": "art",
+      "prompts": [
+       "a painting"
+      ],
+      "examples": [
+       "hm://hmfoto/photo/3"
+      ]
+     }
+    ],
+    "limit": 200,
+    "after": null
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "classify request: wrong basis rule",
+   "route": "classify.request",
+   "body": {
+    "all": true,
+    "rulesets": [
+     {
+      "id": "art",
+      "prompts": [
+       "a painting"
+      ],
+      "examples": [
+       "hm://hmfoto/photo/3"
+      ]
+     }
+    ],
+    "limit": 200,
+    "after": null,
+    "basis": {
+     "other": {
+      "model": "test-model",
+      "method": "zero-shot",
+      "scales": {}
+     }
+    }
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "classify request: zero-shot with centroids",
+   "route": "classify.request",
+   "body": {
+    "all": true,
+    "rulesets": [
+     {
+      "id": "art",
+      "prompts": [
+       "a painting"
+      ],
+      "examples": [
+       "hm://hmfoto/photo/3"
+      ]
+     }
+    ],
+    "limit": 200,
+    "after": null,
+    "basis": {
+     "art": {
+      "model": "test-model",
+      "method": "zero-shot",
+      "scales": {},
+      "example_centroid": [
+       1,
+       0
+      ]
+     }
+    }
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "classify request: basis dimensions differ",
+   "route": "classify.request",
+   "body": {
+    "all": true,
+    "rulesets": [
+     {
+      "id": "art",
+      "prompts": [
+       "a painting"
+      ],
+      "examples": [
+       "hm://hmfoto/photo/3"
+      ]
+     }
+    ],
+    "limit": 200,
+    "after": null,
+    "basis": {
+     "art": {
+      "model": "test-model",
+      "method": "few-shot",
+      "example_centroid": [
+       1.0,
+       0.0
+      ],
+      "other_centroid": [
+       0
+      ],
+      "scales": {}
+     }
+    }
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "classify request: combined scale zero",
+   "route": "classify.request",
+   "body": {
+    "all": true,
+    "rulesets": [
+     {
+      "id": "art",
+      "prompts": [
+       "a painting"
+      ],
+      "examples": [
+       "hm://hmfoto/photo/3"
+      ]
+     }
+    ],
+    "limit": 200,
+    "after": null,
+    "basis": {
+     "art": {
+      "model": "test-model",
+      "method": "combined",
+      "example_centroid": [
+       1.0,
+       0.0
+      ],
+      "other_centroid": [
+       0.0,
+       1.0
+      ],
+      "scales": {
+       "zero_shot": 0,
+       "few_shot": 1
+      }
+     }
+    }
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "classify all: partial coverage and few-shot basis",
+   "route": "classify.all",
+   "body": {
+    "items": [
+     {
+      "from": {
+       "app": "hmfoto",
+       "uri": "hm://hmfoto/photo/8",
+       "label": "Painting"
+      },
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "scores": {
+       "art": 0.42
+      }
+     }
+    ],
+    "model": "test-model",
+    "basis": {
+     "art": {
+      "model": "test-model",
+      "method": "few-shot",
+      "example_centroid": [
+       1.0,
+       0.0
+      ],
+      "other_centroid": [
+       0.0,
+       1.0
+      ],
+      "scales": {}
+     }
+    },
+    "next": null,
+    "total": 2,
+    "scored": 1,
+    "missing": 1
+   },
+   "expect": "valid"
+  },
+  {
+   "name": "classify all: end after last id",
+   "route": "classify.all",
+   "body": {
+    "items": [],
+    "model": "test-model",
+    "basis": {
+     "art": {
+      "model": "test-model",
+      "method": "few-shot",
+      "example_centroid": [
+       1.0,
+       0.0
+      ],
+      "other_centroid": [
+       0.0,
+       1.0
+      ],
+      "scales": {}
+     }
+    },
+    "next": null,
+    "total": 2,
+    "scored": 1,
+    "missing": 1
+   },
+   "expect": "valid"
+  },
+  {
+   "name": "classify all: continuing page uses last id",
+   "route": "classify.all",
+   "body": {
+    "items": [
+     {
+      "from": {
+       "app": "hmfoto",
+       "uri": "hm://hmfoto/photo/8",
+       "label": "Painting"
+      },
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "scores": {
+       "art": 0.42
+      }
+     }
+    ],
+    "model": "test-model",
+    "basis": {
+     "art": {
+      "model": "test-model",
+      "method": "few-shot",
+      "example_centroid": [
+       1.0,
+       0.0
+      ],
+      "other_centroid": [
+       0.0,
+       1.0
+      ],
+      "scales": {}
+     }
+    },
+    "next": "8",
+    "total": 3,
+    "scored": 2,
+    "missing": 1
+   },
+   "expect": "valid"
+  },
+  {
+   "name": "classify all: incorrect coverage",
+   "route": "classify.all",
+   "body": {
+    "items": [
+     {
+      "from": {
+       "app": "hmfoto",
+       "uri": "hm://hmfoto/photo/8",
+       "label": "Painting"
+      },
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "scores": {
+       "art": 0.42
+      }
+     }
+    ],
+    "model": "test-model",
+    "basis": {
+     "art": {
+      "model": "test-model",
+      "method": "few-shot",
+      "example_centroid": [
+       1.0,
+       0.0
+      ],
+      "other_centroid": [
+       0.0,
+       1.0
+      ],
+      "scales": {}
+     }
+    },
+    "next": null,
+    "total": 2,
+    "scored": 1,
+    "missing": 0
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "classify all: duplicate item",
+   "route": "classify.all",
+   "body": {
+    "items": [
+     {
+      "from": {
+       "app": "hmfoto",
+       "uri": "hm://hmfoto/photo/8",
+       "label": "Painting"
+      },
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "scores": {
+       "art": 0.42
+      }
+     },
+     {
+      "from": {
+       "app": "hmfoto",
+       "uri": "hm://hmfoto/photo/8",
+       "label": "Painting"
+      },
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "scores": {
+       "art": 0.42
+      }
+     }
+    ],
+    "model": "test-model",
+    "basis": {
+     "art": {
+      "model": "test-model",
+      "method": "few-shot",
+      "example_centroid": [
+       1.0,
+       0.0
+      ],
+      "other_centroid": [
+       0.0,
+       1.0
+      ],
+      "scales": {}
+     }
+    },
+    "next": null,
+    "total": 2,
+    "scored": 2,
+    "missing": 0
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "classify all: wrong next id",
+   "route": "classify.all",
+   "body": {
+    "items": [
+     {
+      "from": {
+       "app": "hmfoto",
+       "uri": "hm://hmfoto/photo/8",
+       "label": "Painting"
+      },
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "scores": {
+       "art": 0.42
+      }
+     }
+    ],
+    "model": "test-model",
+    "basis": {
+     "art": {
+      "model": "test-model",
+      "method": "few-shot",
+      "example_centroid": [
+       1.0,
+       0.0
+      ],
+      "other_centroid": [
+       0.0,
+       1.0
+      ],
+      "scales": {}
+     }
+    },
+    "next": "9",
+    "total": 2,
+    "scored": 1,
+    "missing": 1
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "classify all: wrong model basis",
+   "route": "classify.all",
+   "body": {
+    "items": [
+     {
+      "from": {
+       "app": "hmfoto",
+       "uri": "hm://hmfoto/photo/8",
+       "label": "Painting"
+      },
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "scores": {
+       "art": 0.42
+      }
+     }
+    ],
+    "model": "another-model",
+    "basis": {
+     "art": {
+      "model": "test-model",
+      "method": "few-shot",
+      "example_centroid": [
+       1.0,
+       0.0
+      ],
+      "other_centroid": [
+       0.0,
+       1.0
+      ],
+      "scales": {}
+     }
+    },
+    "next": null,
+    "total": 2,
+    "scored": 1,
+    "missing": 1
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "classify all: missing rule score",
+   "route": "classify.all",
+   "body": {
+    "items": [
+     {
+      "from": {
+       "app": "hmfoto",
+       "uri": "hm://hmfoto/photo/8",
+       "label": "Painting"
+      },
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "scores": {}
+     }
+    ],
+    "model": "test-model",
+    "basis": {
+     "art": {
+      "model": "test-model",
+      "method": "few-shot",
+      "example_centroid": [
+       1.0,
+       0.0
+      ],
+      "other_centroid": [
+       0.0,
+       1.0
+      ],
+      "scales": {}
+     }
+    },
+    "next": null,
+    "total": 2,
+    "scored": 1,
+    "missing": 1
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "classify all: item vectors forbidden",
+   "route": "classify.all",
+   "body": {
+    "items": [
+     {
+      "from": {
+       "app": "hmfoto",
+       "uri": "hm://hmfoto/photo/8",
+       "label": "Painting"
+      },
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "scores": {
+       "art": 0.42
+      },
+      "vector": [
+       1,
+       0
+      ]
+     }
+    ],
+    "model": "test-model",
+    "basis": {
+     "art": {
+      "model": "test-model",
+      "method": "few-shot",
+      "example_centroid": [
+       1.0,
+       0.0
+      ],
+      "other_centroid": [
+       0.0,
+       1.0
+      ],
+      "scales": {}
+     }
+    },
+    "next": null,
+    "total": 2,
+    "scored": 1,
+    "missing": 1
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "classify: single echoes basis",
+   "route": "classify",
+   "body": {
+    "scores": {
+     "art": 0.42
+    },
+    "model": "test-model",
+    "basis": {
+     "art": {
+      "model": "test-model",
+      "method": "few-shot",
+      "example_centroid": [
+       1.0,
+       0.0
+      ],
+      "other_centroid": [
+       0.0,
+       1.0
+      ],
+      "scales": {}
+     }
+    }
+   },
+   "expect": "valid"
+  },
+  {
+   "name": "classify: single score differs from basis rules",
+   "route": "classify",
+   "body": {
+    "scores": {
+     "wrong": 0.42
+    },
+    "model": "test-model",
+    "basis": {
+     "art": {
+      "model": "test-model",
+      "method": "few-shot",
+      "example_centroid": [
+       1.0,
+       0.0
+      ],
+      "other_centroid": [
+       0.0,
+       1.0
+      ],
+      "scales": {}
+     }
+    }
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "classify all: no vectors coverage",
+   "route": "classify.no_vectors",
+   "body": {
+    "error": "no usable vectors",
+    "code": "no_vectors",
+    "model": "test-model",
+    "total": 2,
+    "scored": 0,
+    "missing": 2
+   },
+   "expect": "valid"
+  },
+  {
+   "name": "classify all: empty app no vectors",
+   "route": "classify.no_vectors",
+   "body": {
+    "error": "no usable vectors",
+    "code": "no_vectors",
+    "model": "test-model",
+    "total": 0,
+    "scored": 0,
+    "missing": 0
+   },
+   "expect": "valid"
+  },
+  {
+   "name": "classify all: no vectors fabricated coverage",
+   "route": "classify.no_vectors",
+   "body": {
+    "error": "no usable vectors",
+    "code": "no_vectors",
+    "model": "test-model",
+    "total": 2,
+    "scored": 0,
+    "missing": 0
+   },
+   "expect": "invalid"
+  }
+ ]
+}

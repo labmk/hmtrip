@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "hm-deploy/1",
+  "title": "hm.deploy: the app's half of a deploy manifest (contract 1.4, spec.md §9)",
+  "description": "Carried in the image as the OCI label hm.deploy, built from hm-deploy.json in the app's repo. Only what the app knows about itself: the house's half (image, host port, trust env, rootful, network, tunnel) is HMC's and has no key here. Bounds the schema subset cannot say (counts, maxima, distinct names) are deploy_errors() in tools/hmcontract.py.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["contract", "name", "port", "health", "volumes"],
+  "properties": {
+    "contract": {"type": "string", "pattern": "^1\\.[0-9]+$"},
+    "name": {"type": "string", "pattern": "^[a-z][a-z0-9]{1,23}$",
+             "description": "The default app name: the base path is /<name> and the host directory <root>/data/<name>."},
+    "env_prefix": {"type": "string", "pattern": "^[A-Z][A-Z0-9]{1,23}$",
+                   "description": "Prefix of the four variables HMC sets; default name upper-cased."},
+    "port": {"type": "integer", "minimum": 1, "description": "The container's HTTP port."},
+    "health": {"type": "string", "pattern": "^/[A-Za-z0-9._/-]*$",
+               "description": "Unauthenticated liveness path, relative to the base path."},
+    "env": {"type": "object", "description": "Defaults. Values are strings; {base}, {origin} and {host} are substituted."},
+    "secrets": {"type": "array", "items": {"$ref": "#/$defs/secret"}},
+    "volumes": {"type": "array", "items": {"$ref": "#/$defs/volume"}},
+    "readonly_root": {"type": "boolean"},
+    "tmpfs": {"type": "array", "items": {"$ref": "#/$defs/tmpfs"}},
+    "limits": {"$ref": "#/$defs/limits"},
+    "capabilities": {"type": "array",
+                     "items": {"enum": ["CHOWN", "DAC_OVERRIDE", "FOWNER", "SETGID", "SETUID"]}},
+    "run_as": {"type": "integer", "minimum": 1},
+    "probe": {"$ref": "#/$defs/probe"},
+    "postgres": {"type": "string", "pattern": "^1[3-9]$", "description": "A postgres major in the app's pod."},
+    "sidecars": {"type": "array", "items": {"$ref": "#/$defs/sidecar"}}
+  },
+  "$defs": {
+    "envname": {"type": "string", "pattern": "^[A-Z_][A-Z0-9_]{0,63}$"},
+    "mount": {"type": "string", "pattern": "^/[A-Za-z0-9._/-]{0,127}$"},
+    "secret": {
+      "type": "object", "additionalProperties": false, "required": ["name"],
+      "properties": {
+        "name": {"$ref": "#/$defs/envname"},
+        "generate": {"type": "boolean", "description": "HMC makes a random value; nobody is asked."},
+        "optional": {"type": "boolean", "description": "May be left empty at deploy."},
+        "help": {"type": "string"}
+      }
+    },
+    "volume": {
+      "type": "object", "additionalProperties": false, "required": ["name", "mount"],
+      "properties": {
+        "name": {"type": "string", "pattern": "^[a-z][a-z0-9-]{0,23}$"},
+        "mount": {"$ref": "#/$defs/mount"}
+      }
+    },
+    "tmpfs": {
+      "type": "object", "additionalProperties": false, "required": ["mount", "size_mb"],
+      "properties": {"mount": {"$ref": "#/$defs/mount"}, "size_mb": {"type": "integer", "minimum": 1}}
+    },
+    "limits": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "memory": {"type": "string", "pattern": "^[0-9]{1,5}(Mi|Gi)$"},
+        "cpu": {"type": "string", "pattern": "^[0-9]{1,5}m$"}
+      }
+    },
+    "probe": {
+      "type": "object", "additionalProperties": false, "required": ["exec"],
+      "properties": {
+        "exec": {"type": "array", "items": {"type": "string"}},
+        "initial_delay": {"type": "integer", "minimum": 0},
+        "period": {"type": "integer", "minimum": 1},
+        "timeout": {"type": "integer", "minimum": 1},
+        "failures": {"type": "integer", "minimum": 1}
+      }
+    },
+    "sidecar": {
+      "type": "object", "additionalProperties": false, "required": ["name", "command"],
+      "properties": {
+        "name": {"type": "string", "pattern": "^[a-z][a-z0-9-]{0,23}$"},
+        "command": {"type": "array", "items": {"type": "string"}},
+        "probe": {"$ref": "#/$defs/probe"},
+        "readonly": {"type": "array", "items": {"type": "string"}}
+      }
+    }
+  }
+}

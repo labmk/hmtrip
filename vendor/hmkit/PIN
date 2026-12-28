@@ -1,0 +1,21 @@
+hmkit 7.43.1 @ a8b50c2 (contract 2.29; hmtrip declares 2.29: it runs only under HMC, its menu is drawn by HMC, app/menu.py, it proposes its travellers as `people`, reads household birth dates, calls its models through HMC's gateway, and offers its next trip and next check-ins as `widgets`; spec.md sha256 1345fcf1f6c12f6d67294de8b824fe9f80220edd6f6297c5c66cb49623ed0d33)
+
+The HMC gate tools, pinned. hmkit is private and a CI job token reads only
+its own repo, so the job cannot fetch them; and the contract version an app
+passes is a property of the app, not of hmkit main. Re-copy on purpose, never
+edit here: contract-check, mount-check, deploy-check, hmcontract.py,
+hm-app.schema.json, hm-settings.schema.json, hm-deploy.schema.json, hm-views.schema.json, hm-menu.schema.json, spec.md, from the commit above.
+
+hmtoken.py and vectors.json are included since 1.8 (HMC#10 Part E):
+tests/test_routing.py mints a person's and the governor's hm-access/1 tokens
+against a throwaway Ed25519 key, as hmbi's and hmedia's suites do, and checks
+each route's body with hmcontract's validators.
+
+tools/hmstate.py is copied to app/hmstate.py and tools/hmai.py to app/hmai.py, not here: they run in
+the image, which copies app/ only (Dockerfile). Re-copy them with the rest, never edit them.
+hmai.py is the client of HMC's AI gateway (contract 2.19, 2.20): app/extract/llm.py, app/ask.py
+and app/deals.py call it, and no module holds a provider key.
+
+mock-hmc is included since 1.65 (hmtrip#182): hmtrip refuses to start without HMC,
+so CI's live gate runs the app against it (its MOCK ONLY app key).
+app/hmai.py is newer than the rest: tools/hmai.py of hmkit 7.46.1 @ 8b57a69 (contract 2.31, it waits when HMC is busy).

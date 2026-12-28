@@ -1,0 +1,141 @@
+name: checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    container:
+      image: docker.io/library/python:3.13-slim
+    steps:
+      - name: check out this commit
+        uses: actions/checkout@v4
+      - name: install dependencies
+        # The image's own lock, so the suite runs on the exact packages that ship, then the
+        # test-only tools (icalendar was in the old list and is kept; nothing imports it).
+        run: |
+          set -eu
+          pip install -q --no-input --root-user-action=ignore --require-hashes -r requirements.lock
+          pip install -q --no-input --root-user-action=ignore icalendar pytest pytest-xdist httpx
+
+      - name: the suite, standalone
+        env: { HMTRIP_CI_NO_FONT: "1" }
+        run: python3 -m pytest -q -n auto
+
+      - name: the suite, mounted at /hmtrip
+        env: { HMTRIP_CI_NO_FONT: "1" }
+        run: HMTRIP_BASE_PATH=/hmtrip python3 -m pytest -q -n auto
+
+      - name: the mount gate, live — standalone and mounted
+        run: |
+          set -eu
+          export HMTRIP_SECRET=ci-secret
+          export HMTRIP_LLM=
+          # hmtrip runs only under HMC (hmtrip#182, contract 2.0 §4 App state): the
+          # vendored mock answers app/state with its own MOCK ONLY key.
+          python3 vendor/hmkit/tools/mock-hmc --port 8790 --test-control &
+          MOCK_PID=$!
+          export HMTRIP_HMC_URL=http://127.0.0.1:8790
+          export HMTRIP_HMC_APP_KEY="hma_$(printf 'm%.0s' $(seq 43))"
+          # HMC's token is the only way in (hmtrip#182): the mock's keys and audience.
+          export HMTRIP_HMC_AUD=http://127.0.0.1:8790
+          export HMTRIP_HMC_JWKS="$(python3 - <<'PY'
+          import time, urllib.request
+          for _ in range(30):
+              try:
+                  print(urllib.request.urlopen("http://127.0.0.1:8790/_hmc/api/keys", timeout=1).read().decode()); break
+              except Exception:
+                  time.sleep(1)
+          else:
+              raise SystemExit("mock-hmc never came up")
+          PY
+          )"
+
+          # Required (contract 2.0: no unmanaged app): the app refuses to start without it.
+          export HMTRIP_MANAGED_BY=hmc
+
+          # Standalone at "/", port 8198.
+          rm -rf /tmp/ci-standalone && mkdir -p /tmp/ci-standalone
+          HMTRIP_DB=/tmp/ci-standalone/t.sqlite HMTRIP_STORAGE=/tmp/ci-standalone/store \
+            python3 -m uvicorn app.web:app --host 127.0.0.1 --port 8198 &
+          STANDALONE_PID=$!
+
+          # Mounted at /hmtrip, port 8199, with every optional feature ON: the gate
+          # crawls only what this configuration links (hmkit governance.md, "CI's
+          # gate covers only what CI's configuration links").
+          rm -rf /tmp/ci-mounted && mkdir -p /tmp/ci-mounted
+          HMTRIP_PASSKEY_RP=localhost \
+          HMTRIP_BASE_PATH=/hmtrip HMTRIP_DB=/tmp/ci-mounted/t.sqlite \
+            HMTRIP_STORAGE=/tmp/ci-mounted/store \
+            python3 -m uvicorn app.web:app --host 127.0.0.1 --port 8199 &
+          MOUNTED_PID=$!
+
+          python3 - <<'PY'
+          import time, urllib.request
+          for url in ("http://127.0.0.1:8198/health", "http://127.0.0.1:8199/hmtrip/health"):
+              for _ in range(30):
+                  try:
+                      urllib.request.urlopen(url, timeout=1)
+                      break
+                  except Exception:
+                      time.sleep(1)
+              else:
+                  raise SystemExit(f"{url} never came up")
+          PY
+
+          # The governor's token, signed with the mock's MOCK ONLY key, so contract-check also walks
+          # the app's menu (contract 2.0, app/menu.py) with every read it names.
+          export HM_GOV_TOKEN="$(python3 -c 'import sys;sys.path.insert(0,"vendor/hmkit/tools");import hmtoken;print(hmtoken.issue(bytes.fromhex("9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60"),"mock-1","hmc","http://127.0.0.1:8790","hmc"))')"
+          python3 vendor/hmkit/tools/contract-check http://127.0.0.1:8198/ --base /
+          python3 vendor/hmkit/tools/mount-check http://127.0.0.1:8198/ --base /
+          python3 vendor/hmkit/tools/contract-check http://127.0.0.1:8199/hmtrip/ --base /hmtrip
+          python3 vendor/hmkit/tools/mount-check http://127.0.0.1:8199/hmtrip/ --base /hmtrip
+          # contract 1.4 §9: the hm.deploy label this repo publishes, checked before any build.
+          python3 vendor/hmkit/tools/deploy-check hm-deploy.json
+
+          kill "$STANDALONE_PID" "$MOUNTED_PID" "$MOCK_PID" 2>/dev/null || true
+
+
+  publish:
+    # On main after the suite. A published tag is never overwritten: the same tag from another
+    # commit is a VERSION used twice and fails here.
+    needs: tests
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/labmk/hmtrip
+    steps:
+      - name: check out this commit
+        uses: actions/checkout@v4
+      - name: build and push
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -eu
+          ver=$(cat VERSION)
+          tag=v$(printf %s "$ver" | tr -d .)
+          printf %s "$TOKEN" | buildah login -u "$GITHUB_ACTOR" --password-stdin ghcr.io
+          printf %s "$TOKEN" | skopeo login -u "$GITHUB_ACTOR" --password-stdin ghcr.io
+          if rev=$(skopeo inspect --format '{{ index .Labels "org.opencontainers.image.revision" }}' "docker://$IMAGE:$tag" 2>/dev/null); then
+            if [ "$rev" = "$GITHUB_SHA" ]; then echo "$IMAGE:$tag is already published from this commit"; exit 0; fi
+            echo "$IMAGE:$tag is already published from $rev: move VERSION" >&2
+            exit 1
+          fi
+          buildah build --layers=false \
+            --label org.opencontainers.image.version="$ver" \
+            --label org.opencontainers.image.revision="$GITHUB_SHA" \
+            --label org.opencontainers.image.source="https://github.com/$GITHUB_REPOSITORY" \
+            --label "hm.deploy=$(python3 -c 'import json; print(json.dumps(json.load(open("hm-deploy.json")), separators=(",", ":")))')" \
+            --label "hm.changes=$(python3 vendor/hmkit/tools/changes-label)" \
+            -t "$IMAGE:$tag" .
+          buildah push "$IMAGE:$tag"

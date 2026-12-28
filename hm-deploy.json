@@ -1,0 +1,24 @@
+{
+  "contract": "1.4",
+  "name": "hmtrip",
+  "port": 3000,
+  "health": "/health",
+  "env": {
+    "TZ": "UTC",
+    "HMTRIP_DB": "/data/hmtrip.sqlite",
+    "HMTRIP_STORAGE": "/storage",
+    "HMTRIP_LLM": "openai",
+    "HMTRIP_PASSKEY_RP": "{host}"
+  },
+  "secrets": [
+    {"name": "HMTRIP_SECRET", "generate": true},
+    {"name": "TELEGRAM_BOT_TOKEN", "optional": true, "help": "The trip bot; without it Telegram import is off."}
+  ],
+  "volumes": [{"name": "data", "mount": "/data"}, {"name": "storage", "mount": "/storage"}],
+  "readonly_root": true,
+  "tmpfs": [{"mount": "/tmp", "size_mb": 512}],
+  "limits": {"memory": "1Gi", "cpu": "2000m"},
+  "run_as": 10141,
+  "probe": {"exec": ["curl", "-fsS", "http://localhost:3000{base}/health"],
+            "initial_delay": 20, "period": 30, "timeout": 10, "failures": 3}
+}

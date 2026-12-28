@@ -1,0 +1,61 @@
+#!/usr/bin/env python3
+"""contract-check <url> [--base /<app>] [--token T] [--gov-token G] [--benchmark] [--json]
+
+Validates a running app's /.well-known/hm-app.json against contract 2.x
+(contract/hm-app.schema.json, text in contract/spec.md) and probes the routes it
+names. <url> is the app's root as served: http://host:port/ in a local run, or
+https://hmc.example/hmtrip/ mounted. A 1.x document is refused (spec.md §0). --base asserts the contract's base_path.
+--token (or $HM_TOKEN) is an admin's hm-access token; with it
+admin.backup (contract 1.3, spec.md §8; the
+governor's token is used for it when given, HMC being its caller), admin.reset (contract 1.20, spec.md §15; never a real reset), admin.benchmark (contract
+1.50, spec.md §10: refusals only, one timed job per purpose with --benchmark)
+and the routing routes and `badge` as that person (contract 1.8 and 1.51, spec.md §11). --gov-token (or
+$HM_GOV_TOKEN) is the governor's token (sub "hmc"); with it `events`, `classify`, `kinds` and `people` are
+validated too, including bounded all pages and single/all parity with the source-issued
+basis for contract 1.32, and the app's `menu` with every read it names (contract
+1.71, spec.md §4 Menu; never a write). Unavailable vectors report coverage and leave scoring unchecked.
+Routing is probed read-only: never an upload, never a DELETE. With --token,
+`views` and each entity's list and detail are validated too (contract 1.13, spec.md §13); no
+action is ever called. With `sync.stage` (contract 1.33, spec.md §16) it stages one synthetic file
+under a fresh UUID, repeats it, sends other bytes under it, reads it back and deletes it.
+
+Why a tool and not a review: HMC cannot govern what it cannot read, and a
+contract checked by eye is checked once. Every app runs this in CI; HMC runs it
+at enroll and at every update. Exit 0 pass, 1 fail.
+"""
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import os
+import hmcontract as hc
+
+def main(a):
+    js = "--json" in a; a = [x for x in a if x != "--json"]
+    run = "--benchmark" in a; a = [x for x in a if x != "--benchmark"]
+    base = None
+    if "--base" in a:
+        i = a.index("--base"); base = a[i + 1]; del a[i:i + 2]
+    token = os.environ.get("HM_TOKEN")
+    if "--token" in a:
+        i = a.index("--token"); token = a[i + 1]; del a[i:i + 2]
+    gov = os.environ.get("HM_GOV_TOKEN")
+    if "--gov-token" in a:
+        i = a.index("--gov-token"); gov = a[i + 1]; del a[i:i + 2]
+    if len(a) != 1: sys.exit(__doc__)
+    rep = hc.Report("contract-check")
+    doc = hc.contract(a[0], rep, base)
+    if doc:
+        hc.backup(a[0], doc, rep, token, gov)
+        hc.reset(a[0], doc, rep, token)
+        hc.benchmark(a[0], doc, rep, token, run)
+        hc.routing(a[0], doc, rep, token, gov)
+        hc.people(a[0], doc, rep, token, gov)
+        hc.badge(a[0], doc, rep, token)
+        hc.widgets(a[0], doc, rep, token)
+        hc.wallpaper(a[0], doc, rep, token)
+        hc.app_menu(a[0], doc, rep, token, gov)
+        hc.views(a[0], doc, rep, token)
+        hc.sync(a[0], doc, rep, token)
+    return rep.emit(js)
+
+if __name__ == "__main__": sys.exit(main(sys.argv[1:]))

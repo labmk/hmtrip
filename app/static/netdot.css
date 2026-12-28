@@ -1,0 +1,47 @@
+/* hm connection light — appearance. CANONICAL COPY: hmkit/ui/netdot.css.
+ * Vendored byte-identical; `tools/design-check` compares them. Never edit a
+ * vendored copy.
+ *
+ * This file exists because v1 did not. The behaviour was shared and the look
+ * was not, so hmtrip drew a wifi icon plus a dot plus a readout and hmtree drew
+ * a bare coloured dot — both "vendored", both correct against the contract, and
+ * unrecognisable as the same control on the same phone. A shared piece owns its
+ * markup, its stylesheet AND its behaviour, or it diverges in whichever of the
+ * three nobody is diffing.
+ *
+ * The markup is built by ui/netdot.js; the app supplies only an empty
+ * <div class="netdot" hidden> and says WHERE it goes.
+ *
+ * PLACEMENT IS DELIBERATELY ABSENT. Which corner is free differs per app —
+ * hmtree has a minimap bottom-left and a button column bottom-right, hmtrip has
+ * neither — so position, inset and z-index belong to the app. Nothing here
+ * positions anything, and a vendored copy that grows a `position` has been
+ * edited.
+ */
+.netdot {
+  display: inline-flex;
+  align-items: center;
+  color: var(--text-faint);           /* before the first answer, if ever shown */
+  pointer-events: none;               /* it reports; it is not a control */
+}
+.netdot[hidden] { display: none; }
+
+/* 18px: the smallest a five-arc fan stays legible at, measured on a phone. It
+   is not a tap target — nothing here is tappable — so the 44px floor does not
+   apply and would cost a corner of the screen for nothing. */
+.netdot svg { width: 18px; height: 18px; display: block; }
+
+/* One of the two paths at a time. `bad` is the only state that changes the
+   SHAPE: a colour alone cannot distinguish "slow" from "gone", and "gone" is
+   the one you must not have to squint at. */
+.netdot .net-off { display: none; }
+.netdot.bad .net-on { display: none; }
+.netdot.bad .net-off { display: block; }
+
+/* COLOUR IS THE WHOLE SIGNAL. These are the shared semantic tokens, so the
+   light means the same thing here as a status chip does elsewhere, and it
+   inverts correctly with the theme. */
+.netdot.good { color: var(--success); }
+.netdot.fair { color: var(--warning); }
+.netdot.poor { color: var(--danger); }
+.netdot.bad  { color: var(--danger); }

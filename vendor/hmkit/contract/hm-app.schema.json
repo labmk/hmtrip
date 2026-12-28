@@ -1,0 +1,165 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/labmk/hmkit/main/contract/hm-app.schema.json",
+  "title": "hm-app contract 2.9",
+  "description": "Served at <base>/.well-known/hm-app.json. Text spec: contract/spec.md. Keep to the subset tools/contract-check interprets: type, required, properties, additionalProperties, enum, pattern, items, minimum, $defs/$ref.",
+  "type": "object",
+  "required": ["contract", "app", "version", "health", "settings"],
+  "additionalProperties": false,
+  "properties": {
+    "contract":   { "type": "string", "pattern": "^2\\.[0-9]+$" },
+    "app":        { "type": "string", "pattern": "^[a-z][a-z0-9]{1,23}$" },
+    "name":       { "type": "string", "pattern": "^HM" },
+    "version":    { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+    "base_path":  { "type": "string", "pattern": "^(/|/[a-z][a-z0-9]{1,23})$" },
+    "icon":       { "$ref": "#/$defs/rel" },
+    "health":     { "$ref": "#/$defs/rel" },
+    "managed_by": { "type": "string", "enum": ["hmc"] },
+    "anonymous":  { "type": "boolean" },
+    "sso": {
+      "type": "object", "required": ["accepts"], "additionalProperties": false,
+      "properties": { "accepts": { "type": "string", "enum": ["hm-access/1"] } }
+    },
+    "admin": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "backup": { "$ref": "#/$defs/rel" },
+        "reset":  { "$ref": "#/$defs/rel" },
+        "benchmark": { "$ref": "#/$defs/rel", "description": "contract 1.50, spec.md §10: POST {purpose} runs one timed job of a purpose named in ai.benchmark" }
+      }
+    },
+    "ingest": {
+      "type": "object", "required": ["url", "accepts"], "additionalProperties": false,
+      "properties": {
+        "url":       { "$ref": "#/$defs/rel" },
+        "accepts":   { "type": "array", "items": { "type": "string", "pattern": "^[a-z]+/([a-z0-9.+-]+|\\*)$" } },
+        "hints":     { "type": "array", "items": { "$ref": "#/$defs/word" } },
+        "max_bytes": { "type": "integer", "minimum": 1 },
+        "resumable": { "type": "boolean" },
+        "into":      { "type": "array", "items": { "$ref": "#/$defs/word" }, "description": "contract 1.26, spec.md §11: the entities an upload can be filed into" },
+        "into_only": { "type": "boolean", "description": "contract 1.31, spec.md §11: an upload is taken only with an `into`; HMC never preselects, defaults or auto-routes to this app" },
+        "labels":    { "type": "array", "items": { "$ref": "#/$defs/word" }, "description": "contract 1.48, spec.md §11: the hints that label an item; a duplicate is labelled too, and DELETE resolve with the hint removes only the label" },
+        "scan":      { "type": "object", "required": ["label"], "additionalProperties": false, "description": "contract 1.64, spec.md §11: the phone's Scan quick action; one PDF, so only where accepts takes application/pdf, never beside into_only",
+                       "properties": { "label": { "type": "string", "pattern": "^\\S[^\\n]{0,39}$" }, "hint": { "$ref": "#/$defs/word" } } }
+      }
+    },
+    "search":   { "$ref": "#/$defs/rel" },
+    "resolve":  { "$ref": "#/$defs/rel" },
+    "entities": { "type": "array", "items": { "$ref": "#/$defs/word" } },
+    "events":   { "$ref": "#/$defs/rel" },
+    "classify": { "$ref": "#/$defs/rel", "description": "contract 1.32, spec.md §11: score one item or page own items with all:true and a source-issued basis; only with ai.purposes embed.image or embed.text (1.62)" },
+    "file":     { "$ref": "#/$defs/rel", "description": "contract 1.63, spec.md §11: GET ?uri= the original bytes of an item, with X-HM-Sha256; only beside classify" },
+    "kinds":    { "$ref": "#/$defs/rel", "description": "contract 2.4, spec.md §11: GET the app's kinds with the apps it suggests and the apps the person linked, and page the items of a kind; 2.5: POST each kind rule's state; only beside classify and file" },
+    "people":   { "$ref": "#/$defs/rel", "description": "contract 2.8, spec.md §11: GET the people the app found, each proposed, bound to a household handle or ignored; PUT <people>/<id> renames, binds or ignores one" },
+    "bots": {
+      "type": "array",
+      "items": {
+        "type": "object", "required": ["id"], "additionalProperties": false,
+        "properties": {
+          "id":       { "$ref": "#/$defs/word" },
+          "settings": { "type": "array", "items": { "$ref": "#/$defs/word" } }
+        }
+      }
+    },
+    "ai": {
+      "type": "object", "required": ["purposes"], "additionalProperties": false,
+      "description": "The AI purposes the app uses (contract 1.6, vision.extract 1.7; spec.md §10). Never a model: HMC maps a purpose to one.",
+      "properties": { "purposes": { "type": "array", "items": { "$ref": "#/$defs/purpose" } },
+                      "gateway": { "type": "boolean", "description": "contract 2.19, spec.md §10 The gateway: the app's AI calls go through POST /_hmc/ai/run" },
+                      "benchmark": { "type": "array", "items": { "$ref": "#/$defs/purpose" },
+                                     "description": "contract 1.50: the declared purposes admin.benchmark can time, a subset of purposes" } }
+    },
+    "menu": { "$ref": "#/$defs/rel", "description": "contract 1.71, spec.md §4 Menu: GET with the governor's token, {children: [Node]} in hm-menu/1, the app's administration HMC draws and proxies" },
+    "attention": { "$ref": "#/$defs/rel", "description": "contract 2.14, spec.md §11: GET with the governor's token, {items: [{id, text, node}]}, what waits on the admin in the app's menu" },
+    "badge": { "$ref": "#/$defs/rel", "description": "contract 1.51, spec.md §11: GET as the person, {items: [id]}, what waits for them that the app's own action clears" },
+    "widgets": { "$ref": "#/$defs/rel", "description": "contract 2.22, spec.md §11: GET as the person, {cards: [Card]}, small cards drawn from five templates" },
+    "wallpaper": { "$ref": "#/$defs/rel", "description": "contract 2.22, spec.md §11: GET as the person, {sources}, and ?source= {images}" },
+    "views": { "$ref": "#/$defs/rel", "description": "hm-views/1: what the app's content looks like to a generic client (contract 1.13, spec.md §13)" },
+    "sync": {
+      "type": "object", "required": ["url", "kinds"], "additionalProperties": false,
+      "description": "the carried copy: a walk of the revision log, and the kinds it carries whole (contract 1.29, spec.md §16); storage classes and windows (2.25)",
+      "properties": {
+        "url": { "$ref": "#/$defs/rel" },
+        "kinds": { "type": "array", "items": { "$ref": "#/$defs/word" } },
+        "stage": { "$ref": "#/$defs/rel", "description": "contract 1.33, spec.md §16: PUT/GET/DELETE <stage>/<uuid>, a file staged before an action names it" },
+        "offline": {
+          "type": "array", "description": "contract 2.25, spec.md §16 Storage classes: what the carried files fall into, each with a default age and size limit the person may change on the device",
+          "items": {
+            "type": "object", "required": ["id", "label", "default", "mode_default"], "additionalProperties": false,
+            "properties": {
+              "id": { "$ref": "#/$defs/word" },
+              "label": { "$ref": "#/$defs/text" },
+              "default": {
+                "type": "object", "required": ["days", "bytes"], "additionalProperties": false,
+                "properties": {
+                  "days": { "type": ["integer", "null"], "minimum": 1 },
+                  "bytes": { "type": ["integer", "null"], "minimum": 0 }
+                }
+              },
+              "mode_default": { "type": "string", "enum": ["carry", "cache"] }
+            }
+          }
+        },
+        "window": {
+          "type": "object", "description": "contract 2.25, spec.md §16 Windows: {<kind>: days}, a carried kind kept only for its last days, dated by its date role",
+          "additionalProperties": { "type": "integer", "minimum": 1 }
+        }
+      }
+    },
+    "photo_sync": {
+      "type": "object", "required": ["path", "rows"], "additionalProperties": false,
+      "description": "the photo library a device follows through the sync board: proof, bin, deletes (contract 1.66), albums (1.67), corrections (1.70), spec.md §17",
+      "properties": {
+        "path": { "$ref": "#/$defs/rel" },
+        "corrections": { "type": "boolean", "description": "contract 1.70, spec.md §17 Corrections: the app serves corrections, decide, accept-above, versions and versions/file" },
+        "rows": {
+          "type": "object", "additionalProperties": false,
+          "properties": {
+            "new_items":      { "type": "array", "items": { "enum": ["to_hmfoto", "to_device"] } },
+            "new_albums":     { "type": "array", "items": { "enum": ["to_hmfoto", "to_device"] } },
+            "album_contents": { "type": "array", "items": { "enum": ["to_hmfoto", "to_device"] } },
+            "deleted_items":  { "type": "array", "items": { "enum": ["to_hmfoto", "to_device"] } },
+            "deleted_albums": { "type": "array", "items": { "enum": ["to_hmfoto", "to_device"] } }
+          }
+        }
+      }
+    },
+    "settings":  { "type": "array", "description": "contract 2.0, spec.md §1, §6 and §4 App state: the hm-settings/1 items, required (an empty array when the app has none); HMC stores the values and the app pulls them" },
+    "settings_check": { "$ref": "#/$defs/rel", "description": "contract 1.65, spec.md §1: POST {values} answers 200 or 400 {errors} before HMC saves" },
+    "task_tokens": { "type": "boolean", "description": "the app runs confirmed tasks as the person through HMC's relay (contract 1.37, spec.md §4 Task tokens and the relay)" },
+    "profile": { "type": "array", "items": { "enum": ["full_name", "birth_date", "retirement_age", "pension_estimate", "tax_class"] }, "description": "contract 2.3, spec.md §4 Profile: the profile fields the app reads and sets for the task's person through its task tokens; `birth_date` also reaches it on every App state household entry (2.11)" },
+    "observability": {
+      "type": "object", "required": ["metrics"], "additionalProperties": false,
+      "description": "Prometheus metrics, declared series, optional Grafana dashboard (contract 1.10, spec.md §12)",
+      "properties": {
+        "metrics":   { "$ref": "#/$defs/rel" },
+        "dashboard": { "$ref": "#/$defs/rel" },
+        "series": { "type": "array", "items": {
+          "type": "object", "required": ["name", "meaning"], "additionalProperties": false,
+          "properties": {
+            "name":    { "type": "string", "pattern": "^[a-zA-Z_:][a-zA-Z0-9_:]*$" },
+            "meaning": { "type": "string", "pattern": "^\\S.*$" }
+          } } }
+      }
+    },
+    "storage": {
+      "type": "object", "required": ["data"], "additionalProperties": false,
+      "description": "Container paths holding the app's durable state (contract 1.3, spec.md §8)",
+      "properties": {
+        "data":      { "$ref": "#/$defs/path" },
+        "config":    { "$ref": "#/$defs/path" },
+        "snapshots": { "$ref": "#/$defs/path" }
+      }
+    }
+  },
+  "$defs": {
+    "rel":  { "type": "string", "pattern": "^(?![a-zA-Z][a-zA-Z0-9+.-]*:)(?!/)(?!\\.\\./)[^\\s]*$",
+              "description": "Relative to the base path: no scheme, no leading slash, no ../" },
+    "word": { "type": "string", "pattern": "^[a-z][a-z0-9_-]{0,31}$" },
+    "text": { "type": "object", "required": ["en"], "description": "A label per language: `en` always, other keys two-letter language codes",
+              "properties": { "en": { "type": "string", "pattern": "^\\S" } } },
+    "purpose": { "type": "string", "enum": ["text.extract", "text.label", "text.ask", "embed.image", "embed.text", "ocr", "vision.describe", "vision.extract"] },
+    "path": { "type": "string", "pattern": "^(?!.*(^|/)\\.\\.(/|$))/[A-Za-z0-9._/-]+$",
+              "description": "An absolute path inside the container: leading slash, no .., no spaces" }
+  }
+}

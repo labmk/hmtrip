@@ -1,0 +1,17 @@
+# The build context, not the image: the Dockerfile COPYs named paths only, but
+# everything not listed here is still sent to the builder - including a
+# compose deployment's own data directories and the private test documents.
+.git
+.venv
+__pycache__
+**/__pycache__
+cache
+storage
+data/*
+!data/reference.sqlite
+tests/fixtures/private
+corpus
+hmtrip-data
+hmtrip-storage
+.env
+vendor/

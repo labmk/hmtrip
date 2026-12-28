@@ -1,0 +1,18 @@
+SYNTHETIC BOOKING CONFIRMATION
+
+Property: Apartamentos Sinteticos - Ciudad Ejemplo
+Address: Calle Falsa 123, Distrito Centro, 29000 Ciudad Ejemplo, Spain
+Phone: +34 600 000 000
+GPS Coordinates: N 036 43.000, W 004 25.000
+
+CONFIRMATION NUMBER: 1234.567.890
+PIN CODE: 0000
+
+CHECK-IN   14 AUGUST 2026  Friday   from 15:00
+CHECK-OUT  17 AUGUST 2026  Monday   until 11:00
+
+YOUR GROUP: 3 adults, 2 children (4 and 6 years old)
+PRICE: EUR 1,000.00 including 10% VAT
+
+This confirmation contains no barcode and no structured metadata,
+which is the point: it stands in for a print-to-PDF from a phone.

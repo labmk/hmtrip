@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/labmk/hmkit/main/contract/hm-settings.schema.json",
+  "title": "hm-settings/1",
+  "description": "The `settings` items of the contract document and HMC's own settings/schema (contract 2.0, spec.md §6). Same JSON Schema subset as hm-app.schema.json. Rules the subset cannot say (no default on a secret, choices on an enum or a purpose, a purpose value, unique keys, what depends_on, choices_url and action name (1.34)) are checked in tools/hmcontract.py.",
+  "type": "object",
+  "required": ["schema", "settings"],
+  "additionalProperties": false,
+  "properties": {
+    "schema":   { "type": "string", "enum": ["hm-settings/1"] },
+    "settings": { "type": "array", "items": { "$ref": "#/$defs/setting" } }
+  },
+  "$defs": {
+    "word": { "type": "string", "pattern": "^[a-z][a-z0-9_-]{0,31}$" },
+    "setting": {
+      "type": "object",
+      "required": ["key", "layer", "type", "label"],
+      "additionalProperties": false,
+      "properties": {
+        "key":     { "$ref": "#/$defs/word" },
+        "layer":   { "type": "string", "enum": ["deploy", "instance"] },
+        "type":    { "type": "string", "enum": ["string", "int", "bool", "enum", "url", "secret", "purpose", "location", "costs"] },
+        "choices": { "type": "array", "items": { "type": "string" } },
+        "default": { "type": ["string", "integer", "boolean", "null", "object"] },
+        "ref":     { "type": "string", "pattern": "^(llm|llm/(openai|anthropic|gemini)|hm/timezone|hm/language|hm/theme|hm/location|ai/costs|ai/(text\\.extract|text\\.label|text\\.ask|embed\\.image|embed\\.text|ocr|vision\\.describe|vision\\.extract))$" },
+        "label":   { "type": "string" },
+        "help":    { "type": "string" },
+        "group":   { "$ref": "#/$defs/word" },
+        "place":   { "type": "string", "enum": ["app"] },
+        "choices_labels": { "type": "object", "additionalProperties": { "type": "string" } },
+        "depends_on":     { "$ref": "#/$defs/word" },
+        "choices_url":    { "type": "string", "pattern": "^/\\S*$" },
+        "action": {
+          "type": "object",
+          "required": ["label", "url"],
+          "additionalProperties": false,
+          "properties": {
+            "label": { "type": "string" },
+            "url":   { "type": "string", "pattern": "^/\\S*$" },
+            "sends": { "type": "array", "items": { "$ref": "#/$defs/word" } }
+          }
+        }
+      }
+    }
+  }
+}
