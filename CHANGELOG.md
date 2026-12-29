@@ -2,6 +2,12 @@
 
 One section per release, newest first; majors 2 and earlier are in the `the archive` repo.
 
+## Choose a weather provider (3.18.0)
+
+- Weather requires configuration in HMC. Choose the free non-commercial service, a commercial key or an own server.
+- HMC records who accepted the free-service terms and when. A forecast-only key still shows the forecast.
+- Breaking: Weather turns off on upgrade. Configure the provider and enable weather in HMTrip's HMC settings.
+
 ## Current offers in Deals (3.17.9)
 
 - Deals hides expired offers at the household’s day boundary and shows dates in its language.

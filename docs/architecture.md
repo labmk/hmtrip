@@ -17,6 +17,10 @@
   departures, deal feeds, an Immich photo library. Google Places is asked in the background only, for live trips;
   its answer (hours, coordinates, whether one eats there) is the cache `place_info`, and coordinates a document
   carries win over it.
+- **Weather** reads one provider choice from HMC. Free weather requires explicit acceptance,
+  commercial requests use only the customer endpoints, and self-hosted requests use the configured
+  base address. A customer key stays in memory. An unavailable customer archive leaves the
+  forecast visible, with attribution on the timeline and stay details.
 
 ## Building blocks
 

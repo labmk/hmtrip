@@ -122,7 +122,8 @@ def _timeline(con, con_factory, row, t, entries, shown, gaps, *, kind: str, toda
         docs.setdefault(d["item_id"], []).append((d["id"], d["filename"]))
     notes_by_item = notes_mod.by_item(con, trip_id)
     # Whatever of the weather is cached is drawn now; a refresh happens behind the page.
-    forecast = wx.for_trip(con, trip_id, entries)
+    weather_source, weather_reason = wx.configuration()
+    forecast = wx.for_trip(con, trip_id, entries, today=today)
     lo, hi = wx.span(forecast)
     by_day: dict[date | None, list] = {}
     for e in shown:
@@ -180,8 +181,12 @@ def _timeline(con, con_factory, row, t, entries, shown, gaps, *, kind: str, toda
         out.append(f'<p class="sub">{escape(t("noneOfThis"))}</p>')
     if entries or photos.count(con, trip_id):
         out.append(ui.gallery_strip(photos.assets(con, trip_id)[:12], trip_id, photos.count(con, trip_id), t))
-    if forecast:
-        out.append(f'<p class="sub">{wx.ATTRIBUTION}</p>')
+    if weather_reason:
+        out.append(f'<p class="sub">{escape(t(weather_reason))}</p>')
+    elif weather_source:
+        out.append(f'<p class="sub"><a href="https://open-meteo.com/">{wx.ATTRIBUTION}</a> '
+                   f'(<a href="{wx.LICENSE_URL}">CC BY 4.0</a>). '
+                   f'{escape(t("weatherDataSummary"))}</p>')
     return "".join(out)
 
 

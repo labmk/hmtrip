@@ -1,10 +1,7 @@
 """Weather for each day of a trip, from Open-Meteo.
 
-Open-Meteo because it is the one that fits the premises: no API key, no account,
-no per-request attribution header, CC-BY data, and a free tier meant for exactly
-this scale. Nothing about the family's itinerary leaves the box beyond a
-latitude, a longitude and a date range — and those go from the *server*, once
-per day per place, not from anybody's browser.
+HMC keeps the administrator's provider choice and any credentials. The app
+sends coordinates and dates from the server only after the provider is set up.
 
 **Where you are on a given day comes from the timeline**, which is the point of
 putting this next to it: the stay covering that night, or failing that the place
@@ -18,9 +15,7 @@ calendar days averaged over the last five years from the archive API — and say
 plainly that it is typical weather rather than a forecast. The two are drawn
 differently for the same reason.
 
-Nothing here ever blocks a page. The cache is served immediately and refreshed
-on a background thread, because a trip page that waits on somebody else's API is
-a trip page that fails in a hotel lobby.
+Cached data is served immediately and refreshed on a background thread.
 """
 from __future__ import annotations
 
@@ -30,15 +25,40 @@ import threading
 import time
 import urllib.parse
 import urllib.request
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, timedelta
+from functools import lru_cache
+from hashlib import sha256
+from http.client import HTTPException
 from pathlib import Path
+from uuid import uuid4
 
-from . import outside
+from . import outside, settings_store
 
 FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
 ARCHIVE_URL = "https://archive-api.open-meteo.com/v1/archive"
+CUSTOMER_FORECAST_URL = "https://customer-api.open-meteo.com/v1/forecast"
+CUSTOMER_ARCHIVE_URL = "https://customer-archive-api.open-meteo.com/v1/archive"
 ATTRIBUTION = "Weather: Open-Meteo"
+LICENSE_URL = "https://creativecommons.org/licenses/by/4.0/"
+
+SETTINGS = [
+    {"key": "weather_enabled", "type": "bool", "default": False, "label": "Show trip weather",
+     "help": "Weather turns off with this update until a provider is configured and weather is enabled here."},
+    {"key": "weather_provider", "type": "enum", "default": "free", "label": "Weather provider",
+     "choices": ["free", "customer", "own"],
+     "choices_labels": {"free": "Free service (non-commercial)", "customer": "Own Open-Meteo key (commercial)",
+                        "own": "Own server"},
+     "help": "Commercial use requires an Open-Meteo key or your own server. Weather stays off until one is set."},
+    {"key": "weather_terms_accepted", "type": "bool", "default": False,
+     "label": "Accept the terms for non-commercial use",
+     "help": "The free service is for non-commercial use only, within 10,000 calls a day. "
+             "Read https://open-meteo.com/en/terms before accepting."},
+    {"key": "weather_api_key", "type": "secret", "label": "Open-Meteo API key",
+     "help": "A commercial key for trip weather. Typical weather requires historical API access."},
+    {"key": "weather_server", "type": "url", "default": "", "label": "Own Open-Meteo server",
+     "help": "Enter the base address of your self-hosted Open-Meteo server, starting with HTTP or HTTPS."},
+]
 
 CACHE = Path(os.environ.get("HMTRIP_WEATHER_CACHE", "/data/weather"))
 # A forecast changes through the day but not by the minute, and a trip page is
@@ -50,6 +70,74 @@ CLIMATE_YEARS = 5
 
 _lock = threading.Lock()
 _running: set[str] = set()
+
+
+@dataclass(frozen=True)
+class Source:
+    forecast_url: str
+    archive_url: str
+    cache_scope: str = ""
+    api_key: str = field(default="", repr=False)
+
+
+_FREE = Source(FORECAST_URL, ARCHIVE_URL)
+
+
+@lru_cache(maxsize=1)
+def _customer(api_key: str) -> Source:
+    # Keep the association with the key in memory. A replacement key must not
+    # inherit archive results obtained with a key on a different plan.
+    return Source(CUSTOMER_FORECAST_URL, CUSTOMER_ARCHIVE_URL, f"customer_{uuid4().hex}_", api_key)
+
+
+def _own_server(value) -> str:
+    if not isinstance(value, str):
+        return ""
+    value = value.strip()
+    if any(c.isspace() or ord(c) < 32 for c in value) or any(c in value for c in "\\?#"):
+        return ""
+    try:
+        parts = urllib.parse.urlsplit(value)
+        hostname = (parts.hostname or "").rstrip(".")
+        # A hosted Open-Meteo URL cannot stand in for consent or a customer key.
+        if (parts.scheme not in ("http", "https") or not hostname or "%" in hostname
+                or hostname == "open-meteo.com" or hostname.endswith(".open-meteo.com")
+                or parts.username is not None or parts.port == 0):
+            return ""
+    except ValueError:
+        return ""
+    return value.rstrip("/")
+
+
+def configuration() -> tuple[Source | None, str | None]:
+    state = settings_store.STATE
+    values = state.settings if state is not None else {}
+    if os.environ.get("HMTRIP_WEATHER", "1") == "0" or values.get("weather_enabled") is not True:
+        return None, None
+    provider = values.get("weather_provider")
+    if provider == "free":
+        return (_FREE, None) if values.get("weather_terms_accepted") is True else (None, "weatherAcceptTerms")
+    if provider == "customer":
+        key = values.get("weather_api_key")
+        if not isinstance(key, str) or not key.strip():
+            return None, "weatherNeedsKey"
+        with _lock:
+            return _customer(key), None
+    if provider == "own":
+        address = _own_server(values.get("weather_server"))
+        if address:
+            scope = sha256(address.encode()).hexdigest()[:20]
+            return Source(f"{address}/v1/forecast", f"{address}/v1/archive", f"own_{scope}_"), None
+        return None, "weatherNeedsServer"
+    return None, "weatherChooseProvider"
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+_http = urllib.request.build_opener(_NoRedirect())
 
 # WMO weather codes, folded to the handful of states worth drawing. The full
 # table has 28 values and no phone-sized card benefits from telling drizzle
@@ -105,28 +193,47 @@ def _write_cache(key: str, data: dict) -> None:
         pass                     # a cache is an optimisation, not a requirement
 
 
-def _get(url: str, params: dict, timeout: float = 8.0) -> dict | None:
-    if os.environ.get("HMTRIP_WEATHER", "1") == "0":
+def _get(source: Source, url: str, params: dict, timeout: float = 8.0) -> dict | None:
+    # Settings may change while a background refresh is fetching several years.
+    if configuration()[0] != source:
         return None
-    query = urllib.parse.urlencode(params)
-    req = urllib.request.Request(f"{url}?{query}",
-                                 headers={"User-Agent": "hmtrip/1.0"})
+    if source.api_key:
+        params = {**params, "apikey": source.api_key}
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
-            return json.loads(r.read().decode())
-    except Exception:
+        query = urllib.parse.urlencode(params)
+        req = urllib.request.Request(f"{url}?{query}", headers={"User-Agent": "hmtrip/1.0"})
+        with _http.open(req, timeout=timeout) as r:
+            body = json.load(r)
+        daily = body.get("daily") if isinstance(body, dict) else None
+        if not isinstance(daily, dict) or not isinstance(daily.get("time"), list):
+            return None
+        dates = [date.fromisoformat(day).isoformat() for day in daily["time"]]
+        result = {"time": dates}
+        for name in params["daily"].split(","):
+            values = daily.get(name)
+            if not isinstance(values, list) or len(values) != len(dates):
+                return None
+            if any(value is not None and type(value) not in (int, float) for value in values):
+                return None
+            result[name] = values
+        return {"daily": result}
+    except urllib.error.HTTPError as error:
+        error.close()
+        return None
+    except (OSError, ValueError, TypeError, HTTPException):
+        # The request URL can hold a key, and the response can echo it.
         return None
 
 
-def _fetch_forecast(lat: float, lng: float, start: date, end: date) -> dict | None:
-    return _get(FORECAST_URL, {
+def _fetch_forecast(source: Source, lat: float, lng: float, start: date, end: date) -> dict | None:
+    return _get(source, source.forecast_url, {
         "latitude": round(lat, 2), "longitude": round(lng, 2),
         "daily": "weather_code,temperature_2m_max,temperature_2m_min",
         "timezone": "auto", "start_date": start.isoformat(),
         "end_date": end.isoformat()})
 
 
-def _fetch_climate(lat: float, lng: float, start: date, end: date) -> dict | None:
+def _fetch_climate(source: Source, lat: float, lng: float, start: date, end: date) -> dict | None:
     """Typical weather for these calendar days, from the last few years.
 
     The archive lags real time by about five days, so the window is taken from
@@ -140,10 +247,14 @@ def _fetch_climate(lat: float, lng: float, start: date, end: date) -> dict | Non
             b = end.replace(year=end.year - years_back)
         except ValueError:                       # 29 February
             continue
-        got = _get(ARCHIVE_URL, {
+        got = _get(source, source.archive_url, {
             "latitude": round(lat, 2), "longitude": round(lng, 2),
             "daily": "temperature_2m_max,temperature_2m_min",
             "timezone": "auto", "start_date": a.isoformat(), "end_date": b.isoformat()})
+        if got is None and source.api_key:
+            # A forecast-only key cannot fetch any of these years. Cache the
+            # empty result for the normal lifetime so each card stays quiet.
+            return {"climate": {}}
         daily = (got or {}).get("daily") or {}
         for i, stamp in enumerate(daily.get("time", [])):
             key = stamp[5:]                      # MM-DD
@@ -159,17 +270,19 @@ def _fetch_climate(lat: float, lng: float, start: date, end: date) -> dict | Non
 
 
 def _refresh(key: str, lat: float, lng: float, start: date, end: date,
-             climate: bool) -> None:
-    data = (_fetch_climate(lat, lng, start, end) if climate
-            else _fetch_forecast(lat, lng, start, end))
-    if data:
-        _write_cache(key, data)
-    with _lock:
-        _running.discard(key)
+             climate: bool, source: Source) -> None:
+    try:
+        fetch = _fetch_climate if climate else _fetch_forecast
+        data = fetch(source, lat, lng, start, end)
+        if data and configuration()[0] == source:
+            _write_cache(key, data)
+    finally:
+        with _lock:
+            _running.discard(key)
 
 
 def _ensure(key: str, lat: float, lng: float, start: date, end: date,
-            climate: bool, block: bool) -> dict | None:
+            climate: bool, block: bool, source: Source) -> dict | None:
     outside.read(_cache_path(key))
     cached, age = _read_cache(key)
     fresh = cached is not None and (time.time() - age) < TTL
@@ -178,16 +291,16 @@ def _ensure(key: str, lat: float, lng: float, start: date, end: date,
         return cached
     outside.again()
     if block:
-        _refresh(key, lat, lng, start, end, climate)
+        _refresh(key, lat, lng, start, end, climate, source)
         return _read_cache(key)[0] or cached
     if cached is None:
         # Nothing to show and nothing to fall back to. A short wait beats an
         # empty strip on the first view of a trip — and it is short precisely
         # once, because after it there is always a cache to serve while a
         # refresh happens behind the page.
-        data = (_fetch_climate(lat, lng, start, end) if climate
-                else _fetch_forecast(lat, lng, start, end))
-        if data:
+        fetch = _fetch_climate if climate else _fetch_forecast
+        data = fetch(source, lat, lng, start, end)
+        if data and configuration()[0] == source:
             _write_cache(key, data)
             outside.read(_cache_path(key))
             return data
@@ -196,23 +309,31 @@ def _ensure(key: str, lat: float, lng: float, start: date, end: date,
         if key not in _running:
             _running.add(key)
             threading.Thread(target=_refresh, name="weather",
-                             args=(key, lat, lng, start, end, climate),
+                             args=(key, lat, lng, start, end, climate, source),
                              daemon=True).start()
-    # Stale is better than blank, and blank is better than a page that hangs.
-    return cached
+    # A customer's archive access can change. Refresh it before showing it again.
+    return None if climate and source.api_key else cached
 
 
 def days(lat: float, lng: float, start: date, end: date, *,
          today: date | None = None, block: bool = False) -> dict[date, Day]:
     """Daily weather for one place across a date range."""
+    source, _ = configuration()
+    if source is None:
+        return {}
+    return _days(source, lat, lng, start, end, today=today, block=block)
+
+
+def _days(source: Source, lat: float, lng: float, start: date, end: date, *,
+          today: date | None, block: bool) -> dict[date, Day]:
     today = today or date.today()
     horizon = today + timedelta(days=HORIZON_DAYS)
-    key = f"{round(lat, 2)}_{round(lng, 2)}_{start}_{end}"
+    key = f"{source.cache_scope}{round(lat, 2)}_{round(lng, 2)}_{start}_{end}"
     out: dict[date, Day] = {}
 
     near_end = min(end, horizon)
-    if start <= near_end:
-        data = _ensure(f"f_{key}", lat, lng, max(start, today), near_end, False, block)
+    if max(start, today) <= near_end:
+        data = _ensure(f"f_{key}", lat, lng, max(start, today), near_end, False, block, source)
         daily = (data or {}).get("daily") or {}
         for i, stamp in enumerate(daily.get("time", [])):
             hi = daily["temperature_2m_max"][i]
@@ -225,7 +346,7 @@ def days(lat: float, lng: float, start: date, end: date, *,
 
     if end > horizon:
         far_start = max(start, horizon + timedelta(days=1))
-        data = _ensure(f"c_{key}", lat, lng, far_start, end, True, block)
+        data = _ensure(f"c_{key}", lat, lng, far_start, end, True, block, source)
         climate = (data or {}).get("climate") or {}
         cursor = far_start
         while cursor <= end:
@@ -235,7 +356,7 @@ def days(lat: float, lng: float, start: date, end: date, *,
                 out[cursor] = Day(cursor, sum(lows) / len(lows),
                                   sum(highs) / len(highs), 0, typical=True)
             cursor += timedelta(days=1)
-    return out
+    return out if configuration()[0] == source else {}
 
 
 # --- where the trip is, day by day ----------------------------------------
@@ -292,6 +413,9 @@ def for_trip(con, trip_id: int, entries=None, *, today: date | None = None,
              block: bool = False) -> dict[date, Day]:
     """Weather for every day of a trip, at wherever the trip is that day."""
     from . import timeline
+    source, _ = configuration()
+    if source is None:
+        return {}
     entries = entries if entries is not None else timeline.build(con, trip_id)
     places = places_by_day(entries)
     if not places:
@@ -310,8 +434,8 @@ def for_trip(con, trip_id: int, entries=None, *, today: date | None = None,
     for (lat, lng), start, end in runs:
         if end < today:
             continue                      # the past needs no forecast
-        out.update(days(lat, lng, max(start, today), end, today=today, block=block))
-    return out
+        out.update(_days(source, lat, lng, max(start, today), end, today=today, block=block))
+    return out if configuration()[0] == source else {}
 
 
 # --- drawing --------------------------------------------------------------

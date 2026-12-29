@@ -26,6 +26,9 @@ when reading is done, and a bar under the header shows how far the documents hav
   new documents; **Archived trips** in the view options lists them.
 - One trip per tab under the header: the one under way or coming next first, past ones last. With a
   single trip there are no tabs, and its name stands under HMTrip.
+- The timeline shows the forecast for the places in the trip when weather is enabled. Beyond the
+  forecast it shows typical temperatures if the provider offers historical data. An administrator
+  sets up weather in HMC under **Apps → HMTrip**.
 
 ## Finding your way
 

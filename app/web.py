@@ -42,7 +42,7 @@ from starlette.requests import ClientDisconnect
 from . import (accounts, bars, db, deals, feed, filenames, gplaces, home, i18n, immich, ingest, metrics,
                mount, plugins, purposes, settings_store, sso,
                notes as notes_mod, pages, passcards, people, photocopy, photos, records, refs,
-               routing, snapshots, stage, sync, timeline, travellers, trips, ui, views)
+               routing, snapshots, stage, sync, timeline, travellers, trips, ui, views, weather)
 from . import hmstate
 from . import trip_page
 from . import widgets
@@ -3836,9 +3836,8 @@ def settings_profile(request: Request, travel_name: str = Form(""),
         con.close()
 
 
-# Instance settings — rows in `settings`, sealed, one owner at a time
-# (app/settings_store.py). `ref` names the kind of thing an owning HMC may push in. No provider
-# key is here: the models are called through HMC's gateway, which holds the keys (app/hmai.py).
+# Instance settings are held by HMC (app/settings_store.py). HMC also holds the
+# model keys, and HMTrip calls those models through HMC's gateway (app/hmai.py).
 INSTANCE_SETTINGS = [
     {"key": "timezone", "layer": "instance", "type": "string", "ref": "hm/timezone", "label": "Time zone"},
     {"key": "language", "layer": "instance", "type": "string", "ref": "hm/language", "label": "Language"},
@@ -3858,7 +3857,9 @@ INSTANCE_SETTINGS = [
     {"key": deals.AIRPORTS_KEY, "layer": "instance", "type": "string", "default": "",
      "label": "Home airports", "group": "deals",
      "help": "IATA codes, comma separated; empty derives them from the home"},
-] + [purposes.schema_entry(k) for k in purposes.KEYS]
+] + [{**setting, "layer": "instance", "group": "weather"} for setting in weather.SETTINGS] + [
+    purposes.schema_entry(k) for k in purposes.KEYS
+]
 
 # --- admin.backup (hmkit contract/spec.md §8, HMC#145) --------
 #

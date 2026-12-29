@@ -35,7 +35,7 @@ In HMC open the **App Store**, choose HMTrip, and press **Install**.
 
 Then choose models for its purposes in HMC's Models section. HMC holds the provider keys and
 meters the calls, and the app holds none. Map tiles and weather are off until an administrator
-turns them on, because both call an outside service.
+turns them on. Weather also requires a provider configured in HMC.
 
 ## Limits
 
