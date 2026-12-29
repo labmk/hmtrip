@@ -54,10 +54,9 @@ in English and Russian only.
 
 ## CI
 
-`.github/workflows/ci.yml`: the suite standalone and mounted at `/hmtrip`, the mount gate live,
-deploy-check, then on main the image, tagged `v<VERSION without dots>`
-with the `hm.deploy` label (needs the `PACKAGE_TOKEN` Actions secret; re-run a red publish with a
-`workflow_dispatch` of `ci.yml` on main).
+The checks run before the release workflow builds native Linux amd64 and arm64 images.
+On main, the workflow publishes one release tag with both architectures and the app's
+`hm.deploy` label. The HMC App Store selects the host's architecture.
 
 ## Release
 

@@ -103,43 +103,11 @@ jobs:
           kill "$STANDALONE_PID" "$MOUNTED_PID" "$MOCK_PID" 2>/dev/null || true
 
 
-  publish:
-    # On main after the suite. A published tag is never overwritten: the same tag from another
-    # commit is a VERSION used twice and fails here.
+  images:
     needs: tests
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-24.04
     permissions:
       contents: read
       packages: write
-    env:
-      IMAGE: ghcr.io/labmk/hmtrip
-    steps:
-      - name: check out this commit
-        uses: actions/checkout@v4
-      - name: build and push
-        env:
-          TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -eu
-          ver=$(cat VERSION)
-          tag=v$(printf %s "$ver" | tr -d .)
-          # A current buildah in a container: the one of the hosted runner is too old for a RUN heredoc.
-          # Login and storage stay outside the checkout, which is the build context.
-          auth=$(mktemp -d)
-          printf %s "$TOKEN" | skopeo login --authfile "$auth/auth.json" -u "$GITHUB_ACTOR" --password-stdin ghcr.io
-          if rev=$(skopeo inspect --authfile "$auth/auth.json" --format '{{ index .Labels "org.opencontainers.image.revision" }}' "docker://$IMAGE:$tag" 2>/dev/null); then
-            if [ "$rev" = "$GITHUB_SHA" ]; then echo "$IMAGE:$tag is already published from this commit"; exit 0; fi
-            echo "$IMAGE:$tag is already published from $rev: move VERSION" >&2
-            exit 1
-          fi
-          b() { docker run --rm --privileged -v images:/var/lib/containers -v "$auth:/auth:ro" \
-            -v "$PWD:/src:ro" -w /src quay.io/buildah/stable:v1.43.4 buildah "$@"; }
-          deploy=$(python3 -c 'import json; print(json.dumps(json.load(open("hm-deploy.json")), separators=(",", ":")))')
-          b build --layers=false \
-            --label org.opencontainers.image.version="$ver" \
-            --label org.opencontainers.image.revision="$GITHUB_SHA" \
-            --label org.opencontainers.image.source="https://github.com/$GITHUB_REPOSITORY" \
-            --label "hm.deploy=$deploy" \
-            -t "$IMAGE:$tag" .
-          b push --authfile /auth/auth.json "$IMAGE:$tag"
+    uses: labmk/HMC/.github/workflows/container-images.yml@2a5b312e9fc7756ec15696118eb00660d8122bc2
+    with:
+      image: ghcr.io/labmk/hmtrip

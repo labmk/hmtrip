@@ -2,6 +2,10 @@
 
 One section per release, newest first; majors 2 and earlier are in the `the archive` repo.
 
+## Linux ARM images (3.19.0)
+
+- Release tags include native amd64 and arm64 images for the HMC App Store.
+
 ## Choose a weather provider (3.18.0)
 
 - Weather requires configuration in HMC. Choose the free non-commercial service, a commercial key or an own server.
