@@ -156,6 +156,7 @@
     "botNothingFiled": "Noch nichts abgelegt.",
     "botLanguageSet": "Sprache auf Deutsch gestellt. Ich antworte dir ab jetzt auf Deutsch.",
     "botThinking": "Ich sehe die Reise durch…",
+    "calendarDate": "{d}. {month} {year}",
     "longDate": "{day}, {d}. {month} {year}",
     "undated": "Ohne Datum",
     "day0": "Montag",

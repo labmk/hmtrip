@@ -186,6 +186,14 @@ def test_search_needs_every_word_in_the_title_or_text(con):
 
 # --- the page ----------------------------------------------------------------------
 
+class DealClock(datetime):
+    instant = datetime(2026, 3, 31, 23, 30, tzinfo=timezone.utc)
+
+    @classmethod
+    def now(cls, tz=None):
+        return cls.instant.astimezone(tz)
+
+
 @pytest.fixture
 def client(tmp_path, monkeypatch):
     from app import web
@@ -193,6 +201,7 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setenv("HMTRIP_STORAGE", str(tmp_path / "store"))
     monkeypatch.setenv("HMTRIP_SECRET", "test-secret")
     monkeypatch.setenv("HMTRIP_LLM", "")
+    monkeypatch.setattr(deals, "datetime", DealClock)
     importlib.reload(web)
     c = TestClient(web.app, base_url="https://testserver")
     hmc.sign_in(c)
@@ -206,6 +215,45 @@ def _db():
 
 def _ids(con):
     return {r["guid"]: r["id"] for r in con.execute("SELECT id, guid FROM deals")}
+
+
+def test_expiry_and_dates_follow_the_household(client, monkeypatch):
+    _deals_on()
+    con = _db()
+    con.executemany(
+        "INSERT INTO deals(guid, source, title, published, labels, start, end) "
+        "VALUES(?, 'test', ?, '2026-03-30', ?, ?, ?)",
+        [(tag, title, json.dumps(["flight"]), start, end) for tag, title, start, end in (
+            ("expired-start", "Expired Single", "2026-03-31", None),
+            ("expired-range", "Expired Range", "2026-03-23", "2026-03-31"),
+            ("active", "Still Available", "2026-03-30", "2026-04-01"),
+            ("undated", "Open Date", None, None),
+            ("end-only", "Last Day Only", None, "2026-04-02"),
+        )],
+    )
+    con.commit()
+    con.close()
+
+    values = settings_store.STATE.settings
+    monkeypatch.setitem(values, "timezone", "Europe/Berlin")
+    monkeypatch.setitem(values, "language", "en")
+    document = client.get("/.well-known/hm-app.json").json()
+    refs = {item["key"]: item["ref"] for item in document["settings"] if "ref" in item}
+    assert refs["timezone"] == "hm/timezone" and refs["language"] == "hm/language"
+
+    page = client.get("/deals").text
+    assert "Expired Single" not in page and "Expired Range" not in page
+    assert all(title in page for title in ("Still Available", "Open Date", "Last Day Only"))
+    assert "30 March 2026 – 1 April 2026" in page and "2 April 2026" in page
+
+    monkeypatch.setitem(values, "language", "de")
+    assert "30. März 2026 – 1. April 2026" in client.get("/deals").text
+    monkeypatch.setitem(values, "language", "ru")
+    assert "30 марта 2026 – 1 апреля 2026" in client.get("/deals").text
+
+    monkeypatch.setitem(values, "timezone", "America/Los_Angeles")
+    page = client.get("/deals").text
+    assert "Expired Single" in page and "Expired Range" in page
 
 
 def test_the_page_lists_filters_and_dismisses(client):

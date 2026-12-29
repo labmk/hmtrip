@@ -101,7 +101,8 @@ Account page, beside **My trips**: each shows its name, who in the household it 
 ## Deals
 
 Travel offers from the feeds an administrator chose, in Tools. Dismiss one, or add it to a
-trip. Off until an administrator lists a feed: in HMC, on HMTrip's page, under Plugins, Deal feeds
+trip. Offers with a last date before today in the household’s time zone are hidden. Offers
+without dates stay visible. Dates use the household’s language. Off until an administrator lists a feed: in HMC, on HMTrip's page, under Plugins, Deal feeds
 (add, change or remove an address; each must be an https feed).
 
 ## Plugins

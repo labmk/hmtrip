@@ -2626,12 +2626,12 @@ def deals_page(request: Request, msg: str = "") -> Response:
         return redirect
     con = _con()
     try:
-        t = i18n.translator(account.language)
+        t = i18n.translator(settings_store.value("language") or account.language)
         filters = deals.filters_from(request.query_params, deals.saved_filters(con, account.id))
         if request.query_params.get("f"):
             deals.remember(con, account.id, filters)
         on = deals.enabled(con)
-        rows = deals.listing(con, account.id, filters, date.today(),
+        rows = deals.listing(con, account.id, filters, deals.household_day(con),
                              fetch_holidays=DEALS_ON and on) if on else []
         where = deals.context(con)
         body = (bars.bars(accounts.trips_for(con, account), 0, account, t, back=url("/"), title=t("deals"))
@@ -3840,6 +3840,8 @@ def settings_profile(request: Request, travel_name: str = Form(""),
 # (app/settings_store.py). `ref` names the kind of thing an owning HMC may push in. No provider
 # key is here: the models are called through HMC's gateway, which holds the keys (app/hmai.py).
 INSTANCE_SETTINGS = [
+    {"key": "timezone", "layer": "instance", "type": "string", "ref": "hm/timezone", "label": "Time zone"},
+    {"key": "language", "layer": "instance", "type": "string", "ref": "hm/language", "label": "Language"},
     # the household's home, pushed by HMC through the ref `hm/location`
     # (hmkit contract/spec.md §6, 1.35). No default (null until pushed) and no
     # control on this app's own page: the admin page shows it read-only, the maps

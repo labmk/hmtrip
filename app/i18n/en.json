@@ -156,6 +156,7 @@
     "botNothingFiled": "Nothing filed yet.",
     "botLanguageSet": "Language set to English. I will answer you in English from now on.",
     "botThinking": "Looking through the trip…",
+    "calendarDate": "{d} {month} {year}",
     "longDate": "{day} {d} {month} {year}",
     "undated": "Undated",
     "day0": "Monday",
