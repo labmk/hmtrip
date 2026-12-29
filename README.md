@@ -7,7 +7,7 @@ The input is what the airline, the rail operator and the booking site sent, plus
 result can be read without a connection. Documents are read on your own server unless you choose a
 hosted model.
 
-![HMTrip's timeline for an invented trip to Spain: flights, hotels and visits by day](docs/images/main.png)
+![HMTrip's timeline and map for an invented trip: rail travel, a stay and a visit](docs/images/main.png)
 
 ## What you get
 

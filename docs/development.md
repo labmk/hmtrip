@@ -62,3 +62,9 @@ On main, the workflow publishes one release tag with both architectures and the 
 
 Move `VERSION` on every change (`vendor/hmkit/tools/version-check`), add one line to
 `CHANGELOG.md`. The image tag is the version without dots.
+
+## README screenshot
+
+In the app's test environment, install Playwright and its Chromium. With HMKit checked out beside
+this repository, run `python3 ../hmkit/tools/readme_shot.py docs/fixtures/readme.py` to replace
+`docs/images/main.png` using the local English fixture.
