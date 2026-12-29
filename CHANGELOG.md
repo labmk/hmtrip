@@ -2,6 +2,10 @@
 
 One section per release, newest first; majors 2 and earlier are in the `the archive` repo.
 
+## A fictional trip in the README (3.19.1)
+
+- The README shows an invented rail journey and stay, with the full trip title visible.
+
 ## Linux ARM images (3.19.0)
 
 - Release tags include native amd64 and arm64 images for the HMC App Store.
