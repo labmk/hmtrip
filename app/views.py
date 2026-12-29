@@ -859,7 +859,10 @@ def _weather(con: sqlite3.Connection, tid: int, entries, e: "timeline.Entry") ->
                          f"{round(w.tmin)}°…{round(w.tmax)}°"
                          + (f" ({t('typicalWeather')})" if w.typical else ""))
         day += timedelta(days=1)
-    return "\n".join(lines) or None
+    if not lines:
+        return None
+    lines.extend([f"{weather.ATTRIBUTION} (CC BY 4.0)", t("weatherDataSummary")])
+    return "\n".join(lines)
 
 
 def _gap_row(tid: int, g: "timeline.Gap", ignored: bool) -> dict:

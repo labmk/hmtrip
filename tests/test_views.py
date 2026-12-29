@@ -476,9 +476,10 @@ def test_a_stay_carries_its_days_weather(rt, monkeypatch):
     _, c, _ = rt
     r = c.get(f"/api/hm/records/{stay}", headers=_bearer("anna")).json()
     assert hc.item_errors(r, _entity(c, "record")) == []
-    first, last = r["weather"].split("\n")
+    first, last, attribution, summary = r["weather"].split("\n")
     assert first.startswith("Tue 18.08") and first.endswith("21°…34°")
     assert last.startswith("Sat 22.08") and "Typical" in last
+    assert attribution == "Weather: Open-Meteo (CC BY 4.0)" and summary
     assert c.get(f"/api/hm/records/{visit}", headers=_bearer("anna")).json()["weather"] is None
 
 

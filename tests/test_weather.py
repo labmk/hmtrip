@@ -3,10 +3,13 @@ from __future__ import annotations
 
 import json
 from datetime import date, timedelta
+from io import BytesIO
+from urllib.error import HTTPError
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
-from app import db, timeline, ui, weather
+from app import db, settings_store, timeline, ui, weather
 from app.extract import reconcile
 from app.model import ExtractedItem, LODGING, TRANSPORT
 
@@ -17,6 +20,7 @@ def offline(monkeypatch, tmp_path):
     calls open-meteo is a suite that fails on a train."""
     monkeypatch.setenv("HMTRIP_WEATHER", "0")
     monkeypatch.setattr(weather, "CACHE", tmp_path / "wx")
+    monkeypatch.setattr(settings_store, "STATE", settings_store.Fixed({}))
 
 
 @pytest.fixture
@@ -102,10 +106,12 @@ def test_nothing_is_fetched_when_the_network_is_refused(con):
     assert got == {}, "and the page still renders"
 
 
-def test_a_cached_forecast_is_used_without_a_request(con, tmp_path):
+def test_a_cached_forecast_is_used_without_a_request(con, tmp_path, monkeypatch):
     """Whatever is cached is drawn immediately; the refresh happens behind the
     page, because a trip page that waits on an API fails in a hotel lobby."""
     start = date(2026, 8, 14)
+    monkeypatch.setenv("HMTRIP_WEATHER", "1")
+    settings_store.use({"weather_enabled": True, "weather_provider": "free", "weather_terms_accepted": True})
     key = f"f_36.71_-4.42_{start}_{start + timedelta(days=1)}"
     (tmp_path / "wx").mkdir(parents=True, exist_ok=True)
     (tmp_path / "wx" / f"{key}.json").write_text(json.dumps({"daily": {
@@ -114,6 +120,95 @@ def test_a_cached_forecast_is_used_without_a_request(con, tmp_path):
     got = weather.days(36.71, -4.42, start, start + timedelta(days=1),
                        today=start, block=False)
     assert got[start].tmax == 31.0 and got[start].icon == "☀️"
+
+
+@pytest.fixture
+def meteo(monkeypatch):
+    calls = []
+
+    def respond(request, *, timeout):
+        url = urlsplit(request.full_url)
+        params = parse_qs(url.query)
+        calls.append((url.netloc, url.path, params))
+        if url.path.endswith("/archive") and params.get("apikey") == ["forecast-only"]:
+            raise HTTPError(request.full_url, 403, "Archive denied", None, BytesIO())
+        values = {"time": params["start_date"], "temperature_2m_max": [28], "temperature_2m_min": [17]}
+        if url.path.endswith("/forecast"):
+            values["weather_code"] = [0]
+        return BytesIO(json.dumps({"daily": values, "echoed_request": request.full_url}).encode())
+
+    monkeypatch.setenv("HMTRIP_WEATHER", "1")
+    monkeypatch.setattr(weather._http, "open", respond)
+    return calls
+
+
+@pytest.mark.parametrize("settings, reason", [
+    ({}, None),
+    ({"weather_enabled": True}, "weatherChooseProvider"),
+    ({"weather_provider": "free", "weather_terms_accepted": True, "weather_enabled": False}, None),
+    ({"weather_provider": "free"}, "weatherAcceptTerms"),
+    ({"weather_provider": "free", "weather_terms_accepted": "true"}, "weatherAcceptTerms"),
+    ({"weather_provider": "customer", "weather_terms_accepted": True}, "weatherNeedsKey"),
+    ({"weather_provider": "own", "weather_server": "ftp://weather.test"}, "weatherNeedsServer"),
+    ({"weather_provider": "own", "weather_server": "https://api.open-meteo.com"}, "weatherNeedsServer"),
+    ({"weather_provider": "own", "weather_server": "https://user:pass@weather.test"}, "weatherNeedsServer"),
+])
+def test_weather_needs_an_enabled_configured_provider(settings, reason, meteo):
+    settings_store.use({"weather_enabled": True, **settings} if settings else {})
+    assert weather.configuration() == (None, reason)
+    today = date(2026, 8, 14)
+    assert weather.days(36.71, -4.42, today, today + timedelta(days=16), today=today) == {}
+    assert meteo == []
+
+
+@pytest.mark.parametrize("config, forecast_host, archive_host, prefix, key", [
+    ({"weather_provider": "free", "weather_terms_accepted": True},
+     "api.open-meteo.com", "archive-api.open-meteo.com", "", None),
+    ({"weather_provider": "customer", "weather_api_key": "synthetic-professional"},
+     "customer-api.open-meteo.com", "customer-archive-api.open-meteo.com", "", "synthetic-professional"),
+    ({"weather_provider": "own", "weather_server": "http://weather.test:8080/meteo/"},
+     "weather.test:8080", "weather.test:8080", "/meteo", None),
+])
+def test_each_provider_uses_its_own_forecast_and_archive(config, forecast_host, archive_host, prefix, key, meteo):
+    settings_store.use({"weather_enabled": True, **config})
+    today = date(2026, 8, 14)
+    far = today + timedelta(days=16)
+    days = weather.days(36.71, -4.42, today, far, today=today)
+    assert not days[today].typical and days[far].typical
+    assert [(host, path) for host, path, _ in meteo] == (
+        [(forecast_host, f"{prefix}/v1/forecast")] + [(archive_host, f"{prefix}/v1/archive")] * weather.CLIMATE_YEARS
+    )
+    assert all(params.get("apikey") == ([key] if key else None) for _, _, params in meteo)
+    if key:
+        assert all(key not in path.name and key not in path.read_text() for path in weather.CACHE.iterdir())
+
+
+def test_forecast_only_key_does_not_inherit_the_archive_of_another_key(meteo, caplog):
+    settings = {"weather_enabled": True, "weather_provider": "customer"}
+    today = date(2026, 8, 14)
+    far = today + timedelta(days=16)
+    settings_store.use({**settings, "weather_api_key": "synthetic-professional"})
+    assert weather.days(36.71, -4.42, today, far, today=today)[far].typical
+    settings_store.use({**settings, "weather_api_key": "forecast-only"})
+    meteo.clear()
+    for _ in range(2):
+        result = weather.days(36.71, -4.42, today, far, today=today)
+        assert list(result) == [today]
+    assert [(host, path) for host, path, _ in meteo] == [
+        ("customer-api.open-meteo.com", "/v1/forecast"), ("customer-archive-api.open-meteo.com", "/v1/archive")
+    ]
+    assert "forecast-only" not in caplog.text
+
+
+def test_withdrawing_consent_hides_cached_weather(meteo):
+    settings = {"weather_enabled": True, "weather_provider": "free"}
+    today = date(2026, 8, 14)
+    settings_store.use({**settings, "weather_terms_accepted": True})
+    assert today in weather.days(36.71, -4.42, today, today, today=today)
+    settings_store.use({**settings, "weather_terms_accepted": False})
+    meteo.clear()
+    assert weather.days(36.71, -4.42, today, today, today=today) == {}
+    assert meteo == []
 
 
 def test_the_past_needs_no_forecast(con):

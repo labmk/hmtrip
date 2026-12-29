@@ -18,6 +18,10 @@ here.
   `HMTRIP_SECRET`, the same deploy secret as the Immich keys: a restored backup under a new secret keeps the feeds
   and asks for the key again, and Plugins says so. Without `HMTRIP_SECRET` a key is refused, never stored in the clear.
 - People and their level are HMC's People. Trip membership is visible in HMC's menu for HMTrip.
+- For weather, choose the provider in **Apps → HMTrip** and enable **Show trip weather**. Accept
+  the terms there for the free, non-commercial service. For commercial use, enter an Open-Meteo
+  key in the HMTrip Plugins card or set the HTTP or HTTPS base address of a self-hosted server.
+  HMC seals the key and records who accepted the free-service terms and when.
 - `HMTRIP_LLM`: `none` or empty switches path B off until HMC holds the purpose; otherwise it is on
   and HMC chooses the model.
 - `HMTRIP_IMMICH_URL`, `HMTRIP_IMMICH_WEB`: empty by default; set them to use a photo library.
@@ -50,6 +54,9 @@ here.
 ## Upgrade
 
 HMC updates the image by tag after a snapshot; migrations run on start.
+
+An installation that previously showed weather starts with weather off. An administrator
+configures a provider and turns it on in HMC.
 
 ## Retired
 
