@@ -11,12 +11,12 @@ one bar of signal, and because a timeline is a list — the thing HTML is for.
 from __future__ import annotations
 
 import json
-from datetime import datetime
+from datetime import date, datetime
 from html import escape
 
 from pathlib import Path
 
-from . import deals, people
+from . import deals, i18n, people
 from . import mount
 from .mount import base, url
 from .model import ACTIVITY, DOCREF, LODGING, TRANSPORT, WISH, KINDS
@@ -2089,9 +2089,9 @@ def deals_main(rows, filters: dict, where: dict, t, *, msg: str = "", admin: boo
         meta = []
         if r.get("country"):
             meta.append(r["country"])
-        if r.get("start"):
-            meta.append(r["start"] if r["end"] in (None, r["start"])
-                        else f'{r["start"]} – {r["end"]}')
+        dates = dict.fromkeys(d for d in (r["start"], r["end"]) if d)
+        if dates:
+            meta.append(" – ".join(i18n.calendar_date(t, date.fromisoformat(d)) for d in dates))
         if r.get("origins"):
             meta.append(t("dealFrom") + " " + ", ".join(r["origins"]))
         if r.get("price"):

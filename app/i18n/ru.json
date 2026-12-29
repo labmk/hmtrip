@@ -156,6 +156,7 @@
     "botNothingFiled": "Пока ничего не разобрано.",
     "botLanguageSet": "Язык переключён на русский. Дальше отвечаю вам по-русски.",
     "botThinking": "Смотрю по поездке…",
+    "calendarDate": "{d} {month} {year}",
     "longDate": "{day}, {d} {month} {year}",
     "undated": "Без даты",
     "day0": "Понедельник",

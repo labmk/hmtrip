@@ -55,6 +55,8 @@
   table would make losing a field the silent default.
 - The reference layer speaks only when the machine value is absent or a bare code. A date-only
   value never displaces a timestamp for the same day, unless a person typed it.
+- The Deals day boundary follows HMC’s household time zone. The app uses the home’s time zone
+  if that setting is empty and the server’s local day if neither zone is available.
 - Every local time is stored with its zone; a duration converts both sides to UTC before
   subtracting. What is shown is the wall clock on the ticket.
 - A scheduled service is identified by its number and the day it runs; an ad-hoc transfer keeps

@@ -2,6 +2,10 @@
 
 One section per release, newest first; majors 2 and earlier are in the `the archive` repo.
 
+## Current offers in Deals (3.17.9)
+
+- Deals hides expired offers at the household’s day boundary and shows dates in its language.
+
 ## What others can do (3.17.8)
 
 - `CONTRIBUTING.md` says what anyone can do with the project and how a change gets in.

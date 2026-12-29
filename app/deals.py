@@ -37,6 +37,7 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from datetime import date, datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from . import home, plugins, settings_store
 
@@ -417,9 +418,19 @@ def remember(con: sqlite3.Connection, user_id: int, filters: dict) -> None:
     con.commit()
 
 
+def household_day(con: sqlite3.Connection) -> date:
+    for name in (settings_store.value("timezone"), (home.load(con) or {}).get("timezone")):
+        if isinstance(name, str) and name:
+            try:
+                return datetime.now(ZoneInfo(name)).date()
+            except (ZoneInfoNotFoundError, ValueError):
+                continue
+    return date.today()
+
+
 def listing(con: sqlite3.Connection, user_id: int, filters: dict, today: date,
             *, fetch_holidays: bool = True) -> list[dict]:
-    """The deals this person has not acted on, newest first, after the filters.
+    """The current or undated deals this person has not acted on, newest first.
 
     The labels are OR: a deal shows when it has any ticked label; none ticked is
     no label filter. A flight counts only from a home airport, when the deal
@@ -434,8 +445,13 @@ def listing(con: sqlite3.Connection, user_id: int, filters: dict, today: date,
         "SELECT d.* FROM deals d LEFT JOIN deal_states s ON s.deal_id=d.id AND s.user_id=? "
         "WHERE s.deal_id IS NULL ORDER BY d.published DESC, d.id DESC", (user_id,)).fetchall()
     words = (filters.get("q") or "").casefold().split()
+    cutoff = today.isoformat()
     out = []
     for r in rows:
+        start, end = _day(r["start"]), _day(r["end"])
+        last = end or start
+        if last and last < cutoff:
+            continue
         if words:
             text = f'{r["title"]}\n{r["body"]}'.casefold()
             if not all(w in text for w in words):
@@ -446,10 +462,10 @@ def listing(con: sqlite3.Connection, user_id: int, filters: dict, today: date,
         matched = {k for k in labels if not (k == "flight" and away)}
         if wanted and not (matched & wanted):
             continue
-        fits = in_holidays(r["start"], r["end"], windows)
+        fits = in_holidays(start, end, windows)
         if filters.get("school") and not fits:
             continue
-        out.append({**dict(r), "labels": sorted(labels), "origins": origins,
+        out.append({**dict(r), "start": start, "end": end, "labels": sorted(labels), "origins": origins,
                     "holiday": fits, "away": away})
     return out
 

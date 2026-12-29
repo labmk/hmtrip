@@ -125,6 +125,11 @@ def translator(code: str | None) -> T:
     return T(code)
 
 
+def calendar_date(t: T, when) -> str:
+    """A date without its weekday, in the reader's language."""
+    return t("calendarDate", d=when.day, month=t(f"month{when.month}"), year=when.year)
+
+
 def long_date(t: T, when) -> str:
     """"Friday 14 August 2026", in the reader's language.
 
