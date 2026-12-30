@@ -24,7 +24,7 @@ podman run --rm -v $PWD/tests:/app/tests:ro localhost/hmtrip:vNNNN \
   so code resolution is tested for real. Real documents may sit in `tests/fixtures/private/`
   (gitignored); the same assertions then run against real barcodes.
 - The suite runs with every outside service off (`tests/conftest.py`).
-- `tests/test_acceptance.py` keeps the failures that rejected the tool tried before this one.
+- `tests/test_acceptance.py` checks booking import behaviour with regression fixtures.
 
 ## Render harnesses
 

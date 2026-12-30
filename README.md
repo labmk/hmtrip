@@ -1,45 +1,29 @@
 # HMTrip
 
-HMTrip keeps the travel documents of a family. It reads tickets, confirmations and notes and makes a
-timeline, a map, the filed originals and one printable kit from them.
+**Keep bookings, travel documents and a day-by-day itinerary together.**
 
-The input is what the airline, the rail operator and the booking site sent, plus your own notes. The
-result can be read without a connection. Documents are read on your own server unless you choose a
-hosted model.
+Import tickets, hotel confirmations, wallet passes and notes. HMTrip plots your route on a map
+and highlights gaps such as a night without accommodation. Download a travel PDF before leaving
+or open a saved trip on your phone without a connection.
 
 ![HMTrip's timeline and map for an invented trip: rail travel, a stay and a visit](docs/images/main.png)
 
-## What you get
+## Prepare for a trip
 
-- **Reads what you were sent**: PDFs, wallet passes, emails, photographs and typed notes. Barcodes
-  and structured data are read exactly; a language model reads the prose.
-- **A timeline** of flights, trains, stays and visits by day, with warnings where something does
-  not connect, such as nights with no stay.
-- **Trips sort themselves** by date; anything that fits none waits in a tray.
-- **A map** of the trip that zooms and pans.
-- **One PDF kit**: the timeline, then every document, with barcodes redrawn sharp enough to scan.
-- **Wallet passes** one per screen, and a **calendar file** for the trip.
-- **Works offline**: the phone keeps the whole trip, and changes made without a connection are
-  sent later.
-- **Search** across trips, documents and notes; **ask** a question about the trip.
-- **People**: a name on a ticket links to someone in the household.
-- **Photos** kept with their trip; **deals** from feeds an administrator chooses.
-- English, German and Russian; installs like an app.
+- Review flights, trains, stays and activities on the timeline. Check unassigned documents in the tray.
+- Search trips and notes, open boarding passes or export the itinerary to your calendar.
+- Download **Kit** for a printable itinerary, map and supported documents. For formats such as
+  Office and HEIC, the PDF tells you where to find the original. Save those originals separately.
+- Sync changes when you reconnect. Detailed street maps and live weather require a connection.
 
 ## Install
 
-HMTrip runs only under [HMC](https://github.com/labmk/HMC), a control panel for a small home
-server that installs, updates and backs up apps like this one. HMC also signs people in.
-
-In HMC open the **App Store**, choose HMTrip, and press **Install**.
-
-Then choose models for its purposes in HMC's Models section. HMC holds the provider keys and
-meters the calls, and the app holds none. Map tiles and weather are off until an administrator
-turns them on. Weather also requires a provider configured in HMC.
+In the [HMC](https://github.com/labmk/HMC) **App Store**, choose **HMTrip** and press **Install**.
+Choose models under **Models** for text extraction. Hosted models receive data for processing.
+An administrator must enable map tiles and weather and configure a weather provider.
 
 ## Limits
 
-- It is not a trip planner: trips come from documents, not from typing.
 - It does not run without HMC.
 - Free text and print-to-PDF documents need a language model; without one only barcodes, wallet
   passes and structured confirmations are read.

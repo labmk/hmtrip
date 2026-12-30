@@ -2,6 +2,10 @@
 
 One section per release, newest first; majors 2 and earlier are in the `the archive` repo.
 
+## Documentation (3.19.2)
+
+- Check which documents and maps are available in the travel PDF and offline.
+
 ## A fictional trip in the README (3.19.1)
 
 - The README shows an invented rail journey and stay, with the full trip title visible.

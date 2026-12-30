@@ -1,10 +1,8 @@
 # Using HMTrip
 
-HMTrip keeps a family's travel documents. **HMC** is the control panel of the home server that
-runs it. HMC signs you in and holds the household settings, so you open HMTrip from HMC.
-**Tools** is the wrench button in the header: most actions on a trip start there.
+## Import tickets and booking confirmations
 
-## Bring documents in
+Open HMTrip in HMC. Select **Tools** (the wrench in the header) to add a booking.
 
 - **Add a booking** in Tools, or the plus in Documents: upload PDFs, pictures, wallet passes (`.pkpass`), emails
   (`.eml`) and calendar files. The same file twice is filed once.
@@ -59,9 +57,9 @@ that something is left out. **Ask AI** in Tools answers a question from the trip
 
 ## Take it with you
 
-- **Kit**: one PDF with the timeline, the map and every document behind it. Originals go in page
-  for page; wallet passes with Aztec codes are redrawn. Files that cannot be drawn (Office, HEIC)
-  get a page saying where the original is.
+- **Kit** creates a travel PDF with the itinerary, map and supported documents. It redraws
+  Aztec codes from wallet passes. For Office, HEIC and other unsupported files, a page
+  points to the original. Download those files separately before going offline.
 - **Passes**: every wallet pass on the trip, one screen each, with its barcode; open one in Wallet.
 - **Calendar**: the trip as a `.ics` file.
 - **Widgets**: on a phone's home screen, days until the next trip, or which day of it this is and
