@@ -27,6 +27,7 @@ DE = {
     "Calendar": "Kalender",
     "Cancelled": "Storniert",
     "Coach": "Wagen",
+    "Confirmation": "Buchungsnummer",
     "Connect": "Verbinden",
     "Dates": "Daten",
     "Day": "Tag",

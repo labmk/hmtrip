@@ -13,6 +13,7 @@ from datetime import datetime
 
 from . import filenames, people, refs, timeline
 from .extract import reconcile
+from .german import DE
 from .model import ExtractedItem
 
 # Fields offered on the edit form, per kind. Deliberately a short list: the
@@ -48,11 +49,19 @@ def api_key(name: str) -> str:
 
 def form_for(kind: str) -> list[dict]:
     """The phone's form for one kind: the record's keys, in `EDITABLE` order."""
-    return [{"key": api_key(n), "type": "datetime" if n in MOMENTS else "string",
-             # A moment is called as on the record's own page, Starts and Ends (hmobile#511).
-             "label": "Remark" if n == "notes" else API_KEYS[n].capitalize() if n in MOMENTS
-             else n.replace("_name", "").replace("_", " ").capitalize()}
-            for n in EDITABLE[kind]]
+    fields = []
+    for name in EDITABLE[kind]:
+        # A moment is called Starts or Ends, as on the record's own page.
+        key = api_key(name)
+        type_ = "datetime" if name in MOMENTS else "string"
+        label = "Remark" if name == "notes" else key.capitalize() if name in MOMENTS else (
+            name.replace("_name", "").replace("_", " ").capitalize()
+        )
+        field = {"key": key, "type": type_, "label": label}
+        if kind == "transport":
+            field["labels"] = {"en": label, "de": DE[label]}
+        fields.append(field)
+    return fields
 
 
 def _wall(value: str, zone) -> str:

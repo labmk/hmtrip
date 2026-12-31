@@ -53,7 +53,7 @@ def _members(con, trip):
 def test_the_document_declares_the_menu_at_1_71(app_):
     c, _con, _ids = app_
     doc = c.get("/.well-known/hm-app.json").json()
-    assert doc["contract"] == "2.29" and doc["menu"] == "api/menu"
+    assert doc["contract"] == "2.36" and doc["menu"] == "api/menu"
 
 
 def test_the_menu_is_valid_and_the_membership_form_has_a_set_per_trip(app_):

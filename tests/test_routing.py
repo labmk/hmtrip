@@ -60,7 +60,7 @@ def _ingest(c, sub="anna", body=PDF, name="booking.pdf", ctype="application/pdf"
 def test_document_declares_1_8_routing(rt):
     _, c, _ = rt
     doc = c.get("/.well-known/hm-app.json").json()
-    assert doc["contract"] == "2.29" and hc.routing_doc_errors(doc) == []
+    assert doc["contract"] == "2.36" and hc.routing_doc_errors(doc) == []
     assert doc["ingest"]["hints"] == ["booking", "ticket"] and doc["entities"] == ["document", "gap", "note", "pass", "photo", "record", "trip"]
 
 

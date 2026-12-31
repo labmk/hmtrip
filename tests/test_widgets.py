@@ -134,7 +134,7 @@ def test_an_archived_or_finished_trip_shows_nothing(tmp_path):
 def test_the_route_is_declared_refuses_a_stranger_and_shows_only_own_trips(rt):
     web, c, tmp = rt
     doc = c.get("/.well-known/hm-app.json").json()
-    assert doc["contract"] == "2.29" and doc["widgets"] == "api/hm/widgets"
+    assert doc["contract"] == "2.36" and doc["widgets"] == "api/hm/widgets"
     assert c.get("/api/hm/widgets").status_code == 401
     con = db.connect(tmp / "r.sqlite")
     try:

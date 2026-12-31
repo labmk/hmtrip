@@ -197,7 +197,7 @@ def test_a_household_person_who_is_already_proposed_binds_on_sync(con):
 def test_the_document_declares_people(app):
     _, c, _ = app
     doc = c.get("/.well-known/hm-app.json").json()
-    assert doc["contract"] == "2.29" and doc["people"] == "api/hm/people"
+    assert doc["contract"] == "2.36" and doc["people"] == "api/hm/people"
 
 
 def test_the_fold_is_for_administrators(app):

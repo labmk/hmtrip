@@ -26,8 +26,24 @@ def _seed(rt, n=3):
 def test_document_declares_views_and_they_are_valid(rt):
     _, c, _ = rt
     doc = c.get("/.well-known/hm-app.json").json()
-    assert doc["contract"] == "2.29" and doc["views"] == "api/hm/views"
+    assert doc["contract"] == "2.36" and doc["views"] == "api/hm/views"
     assert hc.views_errors(_views(c), doc) == []
+
+
+def test_journey_forms_keep_field_keys_and_supply_german_labels(rt):
+    _, c, _ = rt
+    create = next(a for a in _entity(c, "trip")["actions"] if a["id"] == "book-transport")
+    edit = next(a for a in _entity(c, "record")["actions"] if a["id"] == "edit-transport")
+    assert create["label"]["de"] == "Fahrt hinzufügen"
+    expected = {
+        "mode": "Verkehrsart", "number": "Nummer", "from": "Von", "to": "Nach",
+        "starts": "Beginn", "ends": "Ende", "coach": "Wagen", "confirmation": "Buchungsnummer",
+        "luggage": "Gepäck", "price": "Preis", "remark": "Bemerkung",
+    }
+    for action in (create, edit):
+        assert {field["key"]: field["labels"]["de"] for field in action["form"]} == expected
+        assert all(field["labels"]["en"] == field["label"] for field in action["form"])
+        assert [field["key"] for field in action["form"] if field["type"] == "datetime"] == ["starts", "ends"]
 
 
 def test_every_views_route_refuses_a_stranger(rt):
