@@ -2,6 +2,10 @@
 
 One section per release, newest first; majors 2 and earlier are in the `the archive` repo.
 
+## Native journey form labels (3.19.3)
+
+- Show German input labels when adding or editing a journey in a compatible native app.
+
 ## Documentation (3.19.2)
 
 - Check which documents and maps are available in the travel PDF and offline.

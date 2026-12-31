@@ -729,7 +729,7 @@ def contract() -> Response:
         # HMC's dashboard draws; `views` (§13, app/views.py) is how a native client
         # draws trips and documents; `sync` (§16, app/sync.py) is the carried copy and
         # its `stage`; the `location` setting `home` (app/home.py) is drawn on every map.
-        "contract": "2.29",
+        "contract": "2.36",
         # contract 2.11: HMC adds `birth_date` to each household entry of App state.
         "profile": ["birth_date"],
         "app": mount.NAME,

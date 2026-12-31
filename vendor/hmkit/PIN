@@ -1,4 +1,4 @@
-hmkit 7.43.1 @ a8b50c2 (contract 2.29; hmtrip declares 2.29: it runs only under HMC, its menu is drawn by HMC, app/menu.py, it proposes its travellers as `people`, reads household birth dates, calls its models through HMC's gateway, and offers its next trip and next check-ins as `widgets`; spec.md sha256 1345fcf1f6c12f6d67294de8b824fe9f80220edd6f6297c5c66cb49623ed0d33)
+hmkit 7.43.1 @ a8b50c2 (baseline contract 2.29; it runs only under HMC, its menu is drawn by HMC, app/menu.py, it proposes its travellers as `people`, reads household birth dates, calls its models through HMC's gateway, and offers its next trip and next check-ins as `widgets`; spec.md sha256 1345fcf1f6c12f6d67294de8b824fe9f80220edd6f6297c5c66cb49623ed0d33)
 
 The HMC gate tools, pinned. hmkit is private and a CI job token reads only
 its own repo, so the job cannot fetch them; and the contract version an app
@@ -19,3 +19,6 @@ and app/deals.py call it, and no module holds a provider key.
 mock-hmc is included since 1.65 (hmtrip#182): hmtrip refuses to start without HMC,
 so CI's live gate runs the app against it (its MOCK ONLY app key).
 app/hmai.py is newer than the rest: tools/hmai.py of hmkit 7.46.1 @ 8b57a69 (contract 2.31, it waits when HMC is busy).
+
+The views schema, contract spec and hmcontract.py are pinned to HMKit 7.62.3
+@ 2b51e47 for localized action inputs. The app declares contract 2.36.

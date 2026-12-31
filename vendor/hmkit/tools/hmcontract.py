@@ -25,7 +25,7 @@ def _is(v, t):
     if t == "number": return isinstance(v, (int, float)) and not isinstance(v, bool)
     return isinstance(v, TYPES[t]) and not (t != "boolean" and isinstance(v, bool))
 
-SUPPORTED = (2, 29)  # spec.md §0; every minor adds optional keys or routes only, a major breaks. 2.0: the push and standalone paths went (admin.schema, admin.config, admin.users), `settings` is required; 2.1: `place`, App state `household`; 2.2: `place` status and observability; 2.3: the person's profile, `profile`, `task/profile`; 2.4: `kinds`, kind rules, event `kind`; 2.5: `POST <kinds>`, a kind rule's state; 2.6: the news carrier `hm-news/1`; 2.7: menu `commands` and the `link` node; 2.8: `people`; 2.9: menu `section`; 2.10: a resource's `filters`, item `note` and `actions`, an app's own `link`, a facts node's `children`; 2.11: household `birth_date` for an app declaring it in `profile`; 2.12: a plugin is the app's, settings `place: plugins` deprecated; 2.13: a facts command's `open`; 2.14: `attention`; 2.15: provider key refs `llm/<provider>`; 2.16: a `set` input's `tree`; 2.17: a tree's tick is its node alone; 2.18: receipts `q` is words; 2.19: `ai.gateway`, POST /_hmc/ai/run; 2.20: the ladder, `rung: next`, `ladder_end`; 2.21: POST /_hmc/ai/embed, no `llm` ref handed to an app; 2.22: `widgets`, `wallpaper`, GET widgets, wallpaper, devices; 2.23: instances, GET apps `product`, `<PREFIX>_DISPLAY_NAME`, `app` is the base path's name; 2.24: Send to, /_hmc/api/sends, App state `siblings`; 2.25: `sync.offline` storage classes, a Resource's `class` and `at`, `sync.window`, a list's `window`; 2.26: a list's `range`; 2.27: a text or picture purpose without `choices`; 2.28: settings `place: plugins` refused, Location `region`; 2.29: a widget card's `role`, `starts`, `places`
+SUPPORTED = (2, 36)  # spec.md §0; every minor adds optional keys or routes only, a major breaks. 2.0: the push and standalone paths went (admin.schema, admin.config, admin.users), `settings` is required; 2.1: `place`, App state `household`; 2.2: `place` status and observability; 2.3: the person's profile, `profile`, `task/profile`; 2.4: `kinds`, kind rules, event `kind`; 2.5: `POST <kinds>`, a kind rule's state; 2.6: the news carrier `hm-news/1`; 2.7: menu `commands` and the `link` node; 2.8: `people`; 2.9: menu `section`; 2.10: a resource's `filters`, item `note` and `actions`, an app's own `link`, a facts node's `children`; 2.11: household `birth_date` for an app declaring it in `profile`; 2.12: a plugin is the app's, settings `place: plugins` deprecated; 2.13: a facts command's `open`; 2.14: `attention`; 2.15: provider key refs `llm/<provider>`; 2.16: a `set` input's `tree`; 2.17: a tree's tick is its node alone; 2.18: receipts `q` is words; 2.19: `ai.gateway`, POST /_hmc/ai/run; 2.20: the ladder, `rung: next`, `ladder_end`; 2.21: POST /_hmc/ai/embed, no `llm` ref handed to an app; 2.22: `widgets`, `wallpaper`, GET widgets, wallpaper, devices; 2.23: instances, GET apps `product`, `<PREFIX>_DISPLAY_NAME`, `app` is the base path's name; 2.24: Send to, /_hmc/api/sends, App state `siblings`; 2.25: `sync.offline` storage classes, a Resource's `class` and `at`, `sync.window`, a list's `window`; 2.26: a list's `range`; 2.27: a text or picture purpose without `choices`; 2.28: settings `place: plugins` refused, Location `region`; 2.29: a widget card's `role`, `starts`, `places`; 2.31: the gateway's 503 `busy`; 2.32: `readings`; 2.33: `readings` `hand`; 2.34: Account `style`; 2.35: GET push, PUT and DELETE push/<id>; 2.36: labels, helps and choices_texts in action inputs
 
 # spec.md §10 (1.6). A purpose is the job, never the model; the list is closed so HMC can
 # show who uses what. `none` is a backend of every purpose: the feature is off, not broken,
@@ -214,6 +214,16 @@ class Report:
             print(f"{self.name}: {'PASS' if self.passed else 'FAIL'} "
                   f"({sum(r[0]=='FAIL' for r in self.rows)} failed, {sum(r[0]=='WARN' for r in self.rows)} warnings)")
         return 0 if self.passed else 1
+
+NAME_MAX = 9
+
+
+def product_name(doc, rep):
+    """A product's name fits a phone's bar at the one title size (design/maui.md P2). Only the CLI
+    asks, for an app's CI: HMC enrolls an install under a display name somebody typed."""
+    name = doc.get("name") or doc["app"]
+    rep.check(len(name) <= NAME_MAX, f"name has at most {NAME_MAX} characters", f"{name!r} has {len(name)}")
+
 
 def contract(url, rep, base=None):
     """Fetch and validate <url>/.well-known/hm-app.json into rep. Returns the doc or None."""
@@ -1360,6 +1370,59 @@ def wallpaper_images_errors(body, app=None):
         if "uri" in x: _uri(x["uri"], a + ".uri", errs)
     return errs
 
+# spec.md §11 readings (2.32): documents an outside agent reads in place of the app's model.
+READINGS_MAX = 200
+
+def readings_errors(body):
+    """GET <readings> body: {hold, waiting, items: [{id, name, mime, state, hint?, taken?}]}."""
+    errs = _keys(body, ("hold", "waiting", "items"), ())
+    if errs: return errs
+    if not isinstance(body["hold"], bool): errs.append("$.hold: expected a boolean")
+    n = body["waiting"]
+    if isinstance(n, bool) or not isinstance(n, int) or n < 0: errs.append("$.waiting: a non-negative count")
+    items = body["items"]
+    if not isinstance(items, list): return errs + ["$.items: expected an array"]
+    if len(items) > READINGS_MAX: errs.append(f"$.items: {len(items)} items, at most {READINGS_MAX}")
+    seen = set()
+    for i, x in enumerate(items):
+        at = f"$.items[{i}]"
+        e = _keys(x, ("id", "name", "mime", "state"), ("hint", "taken"), at)
+        if e: errs += e; continue
+        if not isinstance(x["id"], str) or not BADGE_ID.match(x["id"]): errs.append(f"{at}.id: {x['id']!r} is not an id [A-Za-z0-9._:-]{{1,128}}")
+        elif x["id"] in seen: errs.append(f"{at}.id: {x['id']!r} appears twice")
+        else: seen.add(x["id"])
+        if x["state"] not in ("waiting", "failed"): errs.append(f"{at}.state: waiting or failed")
+        for k in ("name", "mime"):
+            if not isinstance(x[k], str) or not x[k]: errs.append(f"{at}.{k}: expected text")
+        if x.get("hint") is not None and not isinstance(x["hint"], str): errs.append(f"{at}.hint: expected text")
+        if not isinstance(x.get("taken", False), bool): errs.append(f"{at}.taken: expected a boolean")
+    return errs
+
+def hand_errors(body):
+    """POST <readings>/hand body (2.33): {id, name, state, duplicate, lease?, until?}."""
+    errs = _keys(body, ("id", "name", "state", "duplicate"), ("lease", "until"))
+    if errs: return errs
+    if not isinstance(body["id"], str) or not BADGE_ID.match(body["id"]): errs.append("$.id: not an id [A-Za-z0-9._:-]{1,128}")
+    for k in ("name", "state"):
+        if not isinstance(body[k], str) or not body[k]: errs.append(f"$.{k}: expected text")
+    if not isinstance(body["duplicate"], bool): errs.append("$.duplicate: expected a boolean")
+    if ("lease" in body) != ("until" in body): errs.append("$: lease and until come together")
+    if "lease" in body and (not isinstance(body["lease"], str) or not body["lease"]): errs.append("$.lease: expected text")
+    if "until" in body and (isinstance(body["until"], bool) or not isinstance(body["until"], int)): errs.append("$.until: unix seconds")
+    return errs
+
+def readings(url, doc, rep, token=None):
+    """spec.md §11 readings (2.32): refuses a stranger and a person. A person's token is what this
+    tool holds, and it must not open documents the governor alone hands out."""
+    if "readings" not in doc: return
+    u = base_url(url) + doc["readings"]
+    for path in ("", "/instructions"):
+        st, _, _ = fetch(u + path)
+        rep.check(st == 401, f"readings{path} refuses a stranger", f"HTTP {st} unauthenticated")
+        if token:
+            st, _, _ = fetch(u + path, {"Authorization": "Bearer " + token})
+            rep.check(st == 403, f"readings{path} refuses a person", f"HTTP {st}")
+
 def widgets(url, doc, rep, token=None):
     """spec.md §11 widgets (2.22): refuses a stranger, answers the person, a read changes nothing."""
     if "widgets" not in doc: return
@@ -1450,7 +1513,7 @@ def app_menu(url, doc, rep, token=None, gov=None):
 
 
 PAYLOADS = {"ingest": ingest_errors, "badge": badge_errors, "badges": badges_errors,
-            "widgets": widgets_errors, "widgets.feed": widgets_feed_errors,
+            "widgets": widgets_errors, "readings": readings_errors, "readings.hand": hand_errors, "widgets.feed": widgets_feed_errors,
             "wallpaper.sources": wallpaper_sources_errors, "wallpaper.images": wallpaper_images_errors, "resolve": resolve_errors, "search": search_errors,
             "events": events_errors, "classify.request": classify_request_errors, "classify": classify_errors,
             "classify.all": classify_all_errors, "classify.no_vectors": classify_no_vectors_errors,
@@ -1697,9 +1760,11 @@ def _filter_errors(filters, fields, at, app_doc=None):
             fd = fields.get(f["key"])
             if fd is not None and not ("of" in f and fd["type"] == "ref" and fd.get("many") and fd.get("of") == f["of"]):
                 errs.append(f"{fa}: a field keyed {f['key']!r} is the filter's membership, a many ref of its `of` (1.54)")
+            if "default_label" in f: errs += _text_errors(f["default_label"], f"{fa}.default_label")
+            if "{" in f.get("seen", ""): errs.append(f"{fa}.seen: takes no placeholder (2.30)")
             if "create" in f:
                 errs += _text_errors(f["create"]["label"], f"{fa}.create.label")
-                errs += _form_errors(f["create"]["form"], f"{fa}.create")
+                errs += _form_errors(f["create"]["form"], f"{fa}.create", localized=True)
         else:
             fd = fields.get(f["key"])
             # A many ref may be filtered on (1.44): a photo shows several people, and
@@ -1709,17 +1774,41 @@ def _filter_errors(filters, fields, at, app_doc=None):
                             "not many unless a ref (1.16, 1.44)")
             if "create" in f: errs.append(f"{fa}.create: only a choice filter (with a path) is created into (1.16)")
             if "of" in f: errs.append(f"{fa}.of: only a choice filter (with a path) names a carried kind (1.33)")
+            for w in ("default_label", "seen"):
+                if w in f: errs.append(f"{fa}.{w}: only a choice filter (with a path) has one (2.30)")
         if "label" in f: errs += _text_errors(f["label"], f"{fa}.label")
     return errs
 
-def _form_errors(inputs, at):
+def _form_errors(inputs, at, localized=False):
     """An action form as hm-settings/1 fields; date/datetime (1.16), item (1.30), file (1.33),
     items and lines (1.39) inputs exist only in action forms, so hm-settings/1 sees them as strings
     (and never sees their `of`, `accepts`, `max_bytes`, `many` or `max`)."""
-    form = [{**{k: v for k, v in x.items() if k not in FILE_KEYS + ("of", "max")}, "layer": "instance",
+    errs = []
+    view_keys = ("labels", "helps", "choices_texts") if localized else ()
+    if localized:
+        for i, x in enumerate(inputs):
+            field = f"{at}.form[{i}]"
+            for plain, key in (("label", "labels"), ("help", "helps")):
+                if key in x:
+                    errs += _text_errors(x[key], f"{field}.{key}")
+                    if x[key].get("en") != x.get(plain):
+                        errs.append(f"{field}.{key}.en: must equal {plain}")
+            if "choices_texts" in x:
+                if x["type"] != "enum":
+                    errs.append(f"{field}.choices_texts: requires an enum input")
+                for choice, texts in x["choices_texts"].items():
+                    choice_at = f"{field}.choices_texts.{choice}"
+                    if choice not in x.get("choices", []):
+                        errs.append(f"{choice_at}: not one of choices")
+                    if not isinstance(texts, dict) or "en" not in texts:
+                        errs.append(f"{choice_at}: requires an en text")
+                    else:
+                        errs += _text_errors(texts, choice_at)
+    form = [{**{k: v for k, v in x.items() if k not in FILE_KEYS + ("of", "max") + view_keys}, "layer": "instance",
              "type": "string" if x["type"] in ("date", "datetime", "item", "items", "file", "lines") else x["type"]}
             for x in inputs]
-    return [m.replace("$.settings", at + ".form") for m in settings_errors({"schema": "hm-settings/1", "settings": form})]
+    return errs + [m.replace("$.settings", at + ".form") for m in settings_errors({"schema": "hm-settings/1", "settings": form})]
+
 
 FILE_KEYS = ("accepts", "max_bytes", "many")   # what only a `file` input carries (1.33)
 FILE_ACCEPTS = re.compile(r"^[a-z]+/([a-z0-9.+-]+|\*)$")
@@ -2135,7 +2224,7 @@ def views_errors(doc, app_doc=None):
             if a["method"] == "DELETE" and a.get("form"): errs.append(f"{aa}: a DELETE takes no form")
             errs += _action_errors(a, aa)
             if "when" in a: errs += _when_errors(a, {f["key"]: f for f in e["fields"]}, aa)
-            if a.get("form"): errs += _form_errors(a["form"], aa)
+            if a.get("form"): errs += _form_errors(a["form"], aa, localized=True)
     for i, e in enumerate(doc["entities"]):
         for j, a in enumerate(e.get("actions", [])):
             errs += _item_input_errors(a.get("form", []), f"$.entities[{i}].actions[{j}]", kinds)
@@ -2291,14 +2380,18 @@ def histogram_errors(body):
     return errs
 
 def filter_errors(body):
-    """`GET <filter.path>` (spec.md §13, 1.15): {items: [{id, title}]}, each id once."""
-    errs = _keys(body, ("items",), ())
+    """`GET <filter.path>` (spec.md §13, 1.15): {items: [{id, title, unread?}], unread?}, each id
+    once; `unread` (2.30) a count, of the unfiltered choice at the top."""
+    errs = _keys(body, ("items",), ("unread",))
     if errs: return errs
+    count = lambda n: isinstance(n, int) and not isinstance(n, bool) and n >= 0
+    if "unread" in body and not count(body["unread"]): errs.append("$.unread: an integer, 0 or more (2.30)")
     if not isinstance(body["items"], list): return ["$.items: expected an array"]
     ids = []
     for i, c in enumerate(body["items"]):
         at = f"$.items[{i}]"
-        if not isinstance(c, dict) or set(c) != {"id", "title"}: errs.append(f"{at}: {{id, title}}"); continue
+        if not isinstance(c, dict) or set(c) - {"unread"} != {"id", "title"}: errs.append(f"{at}: {{id, title, unread?}}"); continue
+        if "unread" in c and not count(c["unread"]): errs.append(f"{at}.unread: an integer, 0 or more (2.30)")
         if not (isinstance(c["id"], str) and ITEM_ID.match(c["id"])): errs.append(f"{at}.id: [A-Za-z0-9._-]{{1,64}}")
         if not (isinstance(c["title"], str) and c["title"].strip()): errs.append(f"{at}.title: a non-empty string")
         ids.append(c["id"])
@@ -2488,6 +2581,9 @@ def views(url, doc, rep, token=None):
                 rep.check(not ferr, f"{k} list answers {key}= (1.15)", "; ".join(ferr))
             st, _, _ = fetch(u + lp + "?" + key + "=no-such-choice-0", auth)
             rep.check(st == 404, f"{k} list answers 404 for an unknown {key}", f"HTTP {st}")
+            if "seen" in fl:   # 2.30: never called as the person, whose counts it would clear
+                st, _, _ = fetch(u + fl["seen"], method="POST")
+                rep.check(st in (401, 403), f"{k} filter {key} seen refuses a stranger", f"HTTP {st} unauthenticated")
         if e["list"].get("picture"):
             st, _, body = fetch(u + lp + "?q=a&match=picture&limit=3", auth)
             b2 = _json(rep, f"{k} picture", body) if st == 200 else None

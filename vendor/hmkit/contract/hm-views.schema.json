@@ -105,6 +105,8 @@
         "label": { "$ref": "#/$defs/text" },
         "path":  { "$ref": "#/$defs/rel" },
         "of":    { "$ref": "#/$defs/word", "description": "1.33: a choice filter's choices are items of this carried kind (one of sync.kinds)" },
+        "default_label": { "$ref": "#/$defs/text", "description": "2.30: a choice filter's unfiltered choice; absent, All" },
+        "seen":  { "$ref": "#/$defs/rel", "description": "2.30: a choice filter's mark-seen route, POST <seen>?<key>=<id>" },
         "create": {
           "type": "object",
           "required": ["label", "form"],
@@ -166,7 +168,11 @@
         "many":    { "type": "boolean" },
         "default": { "type": ["string", "integer", "boolean", "null"] },
         "label":   { "type": "string" },
-        "help":    { "type": "string" }
+        "help":    { "type": "string" },
+        "labels":  { "$ref": "#/$defs/text", "description": "2.36: localized field label; en equals label" },
+        "helps":   { "$ref": "#/$defs/text", "description": "2.36: localized field help; en equals help" },
+        "choices_texts": { "type": "object", "description": "2.36: localized enum names keyed by their wire values",
+                           "additionalProperties": { "$ref": "#/$defs/text" } }
       }
     }
   }

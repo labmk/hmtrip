@@ -49,8 +49,9 @@ invariant, not the structure.
 
 ## Languages
 
-One JSON per language in `app/i18n/`; `en.json` is the key list. Native phone views are labelled
-in English and Russian only.
+One JSON per language in `app/i18n/`; `en.json` is the key list. The native views use
+English, Russian and German labels. The journey add and edit forms supply German input labels
+and keep their English fallback strings and submitted field keys.
 
 ## CI
 

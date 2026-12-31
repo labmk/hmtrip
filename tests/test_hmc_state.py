@@ -51,7 +51,7 @@ def client(app_env):
 def test_the_document_declares_settings_and_no_settings_routes(client):
     c, web, _ = client
     doc = c.get("/.well-known/hm-app.json").json()
-    assert doc["contract"] == "2.29" and doc["profile"] == ["birth_date"]
+    assert doc["contract"] == "2.36" and doc["profile"] == ["birth_date"]
     assert "schema" not in doc["admin"] and "config" not in doc["admin"]
     assert all(s["layer"] == "instance" for s in doc["settings"])
     assert hc.settings_errors({"schema": "hm-settings/1", "settings": doc["settings"]}) == []
