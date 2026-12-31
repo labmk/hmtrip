@@ -31,7 +31,14 @@ def client(tmp_path, monkeypatch):
     # silently drops it and every authenticated test fails in a way that looks
     # like broken routing. Every real path here is HTTPS anyway — Traefik on the
     # LAN, Cloudflare over WAN.
-    return TestClient(web.app, base_url="https://testserver")
+    client = TestClient(web.app, base_url="https://testserver")
+    jobs = web._jobs
+    try:
+        yield client
+    finally:
+        # A queued upload must finish before the next test reloads the app with another database.
+        jobs.join()
+        client.close()
 
 
 def body(page: str) -> str:

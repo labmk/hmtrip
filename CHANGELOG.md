@@ -2,6 +2,10 @@
 
 One section per release, newest first; majors 2 and earlier are in the `the archive` repo.
 
+## Web test isolation (3.19.4)
+
+- Wait for queued uploads before the next web test switches databases.
+
 ## Native journey form labels (3.19.3)
 
 - Show German input labels when adding or editing a journey in a compatible native app.
